@@ -1,6 +1,6 @@
 # MEMORY.md — Eden Health Persistent Agent Memory
 
-_Last updated: 2026-11-27 by Antigravity_
+_Last updated: 2026-11-30 by Antigravity_
 _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 
 ---
@@ -65,5 +65,6 @@ _(Names and locations only — NEVER store real secret values here)_
 
 ## 7. Session Changelog
 
+- **2026-11-30 (Antigravity):** Refactored AnythingLLM AI specialty triage (`src/includes/llm-service.php` with per-request `sessionId` + `reset`, `src/api/patient/ai-suggest-specialty.php` sending clean symptom-only RAG queries while rules live in AnythingLLM Workspace System Prompt). Verified `7/9` test cases with valid JSON after fixing LF chunking (`Chunk Size 1300`, `Overlap 0`, `Top N 3`, `num_ctx >= 4096`).
 - **2026-11-27 (Antigravity):** Created `MEMORY.md`, `API.md` (with `tools/gen-api-index.php`), `AGENTS.md`, `src/.env.example`, `src/config/llm.example.php`; rewrote `README.md` against live XAMPP `datlichkham` schema; hardened `.gitignore`.
 - **Recent commits (`Tasks 1–10`):** `26d8baf` (Task 10 patient portal/reports/audit) ← `ef54eea` (Task 9 cashier) ← `801979a` (Task 8 pharmacy dispensing) ← `a34b6bd` (Task 7 CLS review & idempotent completion) ← `f2dfcca`–`eb22e9b` (Tasks 1–6 clinical state machine, RBAC, nursing, CLS orders & UI).
