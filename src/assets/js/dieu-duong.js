@@ -158,7 +158,7 @@
             return;
         }
 
-        tbody.innerHTML = items.map((item) => {
+        tbody.innerHTML = items.map((item, index) => {
             const isTransferred = item.sangLoc?.trangThai === 'Đã chuyển bác sĩ';
             const btnLabel = isTransferred ? 'Xem phiếu' : (item.sangLoc ? 'Cập nhật & Chuyển BS' : 'Sàng lọc');
             const btnClass = isTransferred ? 'btn btn-outline-primary btn-sm' : 'btn btn-clinical-primary btn-sm';
@@ -166,7 +166,7 @@
 
             return `
                 <tr>
-                    <td><span class="stt-badge">${item.soThuTu}</span></td>
+                    <td><span class="stt-badge" title="Thứ tự gọi sàng lọc theo giờ check-in">${index + 1}</span></td>
                     <td>
                         <div class="fw-bold text-dark">${escapeHtml(item.tenBenhNhan)}</div>
                         <div class="small text-secondary tabular-nums">
@@ -175,7 +175,10 @@
                         <div class="small text-secondary tabular-nums">${escapeHtml(item.soDienThoai || '')}</div>
                     </td>
                     <td>
-                        <div class="fw-semibold">${escapeHtml(item.tenBacSi)}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="fw-semibold">${escapeHtml(item.tenBacSi)}</span>
+                            <span class="doctor-stt-badge" title="Số thứ tự hàng đợi tại phòng bác sĩ">STT khám #${escapeHtml(item.soThuTu)}</span>
+                        </div>
                         <div class="small text-secondary">${escapeHtml(item.tenChuyenKhoa)}</div>
                         <div class="small text-secondary tabular-nums">${escapeHtml(item.tenCa)} (${escapeHtml(item.gioHen || '—')})</div>
                     </td>
@@ -384,7 +387,7 @@
                 </div>
                 <div class="col-md-6">
                     <strong>Bác sĩ khám:</strong> ${escapeHtml(item.tenBacSi)} (${escapeHtml(item.tenChuyenKhoa)})<br>
-                    <strong>STT / Giờ check-in:</strong> <span class="tabular-nums">#${item.soThuTu} · ${escapeHtml(formatDateTime(item.thoiGianCheckIn))}</span>
+                    <strong>STT khám / Check-in:</strong> <span class="tabular-nums">#${escapeHtml(item.soThuTu)} · ${escapeHtml(formatDateTime(item.thoiGianCheckIn))}</span>
                 </div>
             </div>
         `;

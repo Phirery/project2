@@ -283,6 +283,7 @@ function fetchApprovedParaclinicalMap($conn, $recordIds)
             dv.tenDichVu,
             dv.nhomDichVu,
             dv.tenNhom,
+            dv.mauKetQuaMacDinh,
             kq.maKetQua,
             kq.chiSoKetQua,
             kq.ketLuan,
@@ -325,6 +326,11 @@ function fetchApprovedParaclinicalMap($conn, $recordIds)
             $decoded = json_decode((string)$row['tepDinhKem'], true);
             $attachments = is_array($decoded) ? $decoded : [];
         }
+        $mauKetQua = null;
+        if (!empty($row['mauKetQuaMacDinh'])) {
+            $decoded = json_decode((string)$row['mauKetQuaMacDinh'], true);
+            $mauKetQua = is_array($decoded) ? $decoded : null;
+        }
 
         $map[$maHoSo][] = [
             'maChiTietChiDinh' => (int)$row['maChiTietChiDinh'],
@@ -332,6 +338,7 @@ function fetchApprovedParaclinicalMap($conn, $recordIds)
             'tenDichVu' => $row['tenDichVu'],
             'nhomDichVu' => $row['nhomDichVu'],
             'tenNhom' => $row['tenNhom'],
+            'mauKetQuaMacDinh' => $mauKetQua,
             'chiSoKetQua' => $chiSo,
             'ketLuan' => $row['ketLuan'] ?? '',
             'nhanXet' => $row['nhanXet'] ?? '',

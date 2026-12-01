@@ -326,6 +326,93 @@
         .modal-section h6 i { color: var(--primary-blue); }
         .modal-section .content { background: #f8f9fa; padding: 15px; border-radius: 10px; color: #555; line-height: 1.8; white-space: pre-line; }
 
+        /* Paraclinical structured result card */
+        .cls-result-card {
+            background: #FFFFFF;
+            border: 1px solid #E1E8ED;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            white-space: normal;
+            line-height: 1.55;
+            font-size: 0.88rem;
+        }
+        .cls-result-card:last-child { margin-bottom: 0; }
+        .cls-result-meta {
+            font-size: 0.78rem;
+            color: #64748B;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #F1F5F9;
+        }
+        .cls-metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 0.83rem;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .cls-metrics-table th {
+            background: #F1F5F9;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 6px 10px;
+            border-bottom: 1px solid #E1E8ED;
+            text-align: left;
+        }
+        .cls-metrics-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid #EDF2F7;
+            color: #2C3E50;
+            vertical-align: middle;
+        }
+        .cls-metrics-table tbody tr:last-child td { border-bottom: none; }
+        .cls-tabular { font-variant-numeric: tabular-nums; }
+        .cls-flag-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .cls-flag-pill.is-normal { background: #D1FAE5; color: #065F46; }
+        .cls-flag-pill.is-high,
+        .cls-flag-pill.is-abnormal { background: #F8D7DA; color: #721C24; }
+        .cls-flag-pill.is-low { background: #FEF3C7; color: #92400E; }
+        .cls-sections-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #F7F9FC;
+            border: 1px solid #E8EEF5;
+            border-radius: 8px;
+            font-size: 0.84rem;
+        }
+        .cls-sections-box > div + div { margin-top: 4px; }
+        .cls-checklist-box {
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: #F6FFED;
+            border: 1px solid #D9F7BE;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #389E0D;
+        }
+        .cls-checklist-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            margin-top: 4px;
+            color: #2C3E50;
+        }
+
         /* Loading & Empty */
         .loading { text-align: center; padding: 60px 20px; }
         .spinner-border { width: 2.5rem; height: 2.5rem; border-width: 0.3rem; color: var(--primary-blue); }
@@ -1040,31 +1127,190 @@
             return `<span class="badge ${cls}">${escapeHtml(status || 'Chưa phát sinh')}</span>`;
         }
 
+        const CLS_SECTION_LABELS = {
+            moTaHinhAnh: 'Mô tả hình ảnh',
+            ketLuan: 'Tóm tắt hình ảnh',
+            deNghi: 'Đề nghị',
+            ganMat: 'Gan - Mật',
+            tuyLachThan: 'Tụy - Lách - Thận',
+            bangQuangTuCungTienLiet: 'Bàng quang / Tiểu khung',
+            phanLoaiTirads: 'Phân loại TI-RADS',
+            tai: 'Tai',
+            muiXoang: 'Mũi - Xoang',
+            hongThanhQuan: 'Họng - Thanh quản',
+            thucQuan: 'Thực quản',
+            daDay: 'Dạ dày',
+            taTrang: 'Tá tràng',
+            trucTrang: 'Trực tràng',
+            daiTrangSigma: 'Đại tràng Sigma',
+            daiTrangXuongNgangLen: 'Đại tràng xuống - ngang - lên',
+            manhTrang: 'Manh tràng'
+        };
+
+        const CLS_CHECKLIST_LABELS = {
+            xacNhanBenhNhan: 'Đã xác nhận đúng danh tính bệnh nhân',
+            kiemTraDiUngThuocTe: 'Đã kiểm tra tiền sử dị ứng thuốc tê tại chỗ',
+            veSinhDungCu: 'Dụng cụ vô khuẩn sẵn sàng',
+            nhinAnDu6Gio: 'Đã nhịn ăn đủ 6 - 8 giờ',
+            kiemTraSinhHieu: 'Đã kiểm tra sinh hiệu trước thủ thuật',
+            kyCamKetThuThuat: 'Đã ký cam kết thực hiện thủ thuật',
+            lamSachRuotDatChuan: 'Làm sạch đại tràng đạt chuẩn nội soi'
+        };
+
+        const CLS_FLAG_META = {
+            normal: { label: 'Bình thường', cls: 'is-normal' },
+            high: { label: 'Cao', cls: 'is-high' },
+            low: { label: 'Thấp', cls: 'is-low' },
+            abnormal: { label: 'Bất thường', cls: 'is-abnormal' }
+        };
+
+        function renderClsStructuredDetails(cls) {
+            const raw = cls?.chiSoKetQua;
+            if (!raw || typeof raw !== 'object') return '';
+
+            const tpl = (cls.mauKetQuaMacDinh && typeof cls.mauKetQuaMacDinh === 'object') ? cls.mauKetQuaMacDinh : {};
+            const isStructuredPayload = !Array.isArray(raw) && (
+                Object.prototype.hasOwnProperty.call(raw, 'fields')
+                || Object.prototype.hasOwnProperty.call(raw, 'sections')
+                || Object.prototype.hasOwnProperty.call(raw, 'checklist')
+            );
+
+            if (!isStructuredPayload) {
+                // Fallback cho dữ liệu phẳng (nếu có dữ liệu cũ)
+                const flatItems = Array.isArray(raw)
+                    ? raw.map((item) => {
+                        if (item && typeof item === 'object') {
+                            const label = item.label || item.name || item.key || '';
+                            const val = item.value ?? '';
+                            const unit = item.unit ? ` ${item.unit}` : '';
+                            return label && String(val).trim() !== '' ? `${label}: ${val}${unit}` : '';
+                        }
+                        return String(item ?? '').trim();
+                    }).filter(Boolean)
+                    : Object.entries(raw).map(([k, v]) => {
+                        if (v === null || v === undefined || typeof v === 'object') return '';
+                        const str = String(v).trim();
+                        return str !== '' ? `${k}: ${str}` : '';
+                    }).filter(Boolean);
+
+                if (!flatItems.length) return '';
+                return `<div class="mt-2 d-flex flex-wrap gap-1">${flatItems.map(t => `<span class="badge bg-light text-dark border cls-tabular">${escapeHtml(t)}</span>`).join('')}</div>`;
+            }
+
+            const parts = [];
+
+            // 1. Chỉ số xét nghiệm / thông số đo (fields)
+            const fieldMetaMap = {};
+            if (Array.isArray(tpl.fields)) {
+                tpl.fields.forEach((f) => {
+                    if (f && f.key) fieldMetaMap[f.key] = f;
+                });
+            }
+
+            if (raw.fields && !Array.isArray(raw.fields) && typeof raw.fields === 'object') {
+                const fieldRows = Object.entries(raw.fields)
+                    .map(([key, item]) => {
+                        const val = item && typeof item === 'object' ? (item.value ?? '') : (item ?? '');
+                        const flag = item && typeof item === 'object' ? (item.flag ?? 'normal') : 'normal';
+                        return { key, value: String(val).trim(), flag };
+                    })
+                    .filter((row) => row.value !== '');
+
+                if (fieldRows.length) {
+                    parts.push(`
+                        <div class="table-responsive mt-2 p-0" style="box-shadow:none;background:transparent;">
+                            <table class="cls-metrics-table">
+                                <thead>
+                                    <tr>
+                                        <th>Chỉ số</th>
+                                        <th>Kết quả</th>
+                                        <th>Tham chiếu</th>
+                                        <th>Đánh giá</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${fieldRows.map((row) => {
+                                        const meta = fieldMetaMap[row.key] || {};
+                                        const label = meta.label || row.key;
+                                        const unit = meta.unit ? ` ${meta.unit}` : '';
+                                        const ref = meta.ref || '—';
+                                        const flagInfo = CLS_FLAG_META[row.flag] || CLS_FLAG_META.normal;
+                                        return `
+                                            <tr>
+                                                <td class="fw-semibold">${escapeHtml(label)}</td>
+                                                <td class="cls-tabular fw-semibold">${escapeHtml(row.value)}${escapeHtml(unit)}</td>
+                                                <td class="cls-tabular text-secondary">${escapeHtml(ref)}</td>
+                                                <td><span class="cls-flag-pill ${flagInfo.cls}">${escapeHtml(flagInfo.label)}</span></td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `);
+                }
+            }
+
+            // 2. Mô tả chuyên môn theo từng mục (sections)
+            if (raw.sections && !Array.isArray(raw.sections) && typeof raw.sections === 'object') {
+                const sectionEntries = Object.entries(raw.sections)
+                    .filter(([key, val]) => key !== 'ketLuan' && key !== 'deNghi' && String(val ?? '').trim() !== '');
+
+                if (sectionEntries.length) {
+                    parts.push(`
+                        <div class="cls-sections-box">
+                            ${sectionEntries.map(([key, val]) => `
+                                <div><strong>${escapeHtml(CLS_SECTION_LABELS[key] || key)}:</strong> ${formatText(val)}</div>
+                            `).join('')}
+                        </div>
+                    `);
+                }
+            }
+
+            // 3. Checklist chuẩn bị thủ thuật (chỉ hiển thị khi có mục đã xác nhận)
+            if (raw.checklist && !Array.isArray(raw.checklist) && typeof raw.checklist === 'object') {
+                const checkedItems = Object.entries(raw.checklist)
+                    .filter(([, checked]) => Boolean(checked))
+                    .map(([key]) => CLS_CHECKLIST_LABELS[key] || key);
+
+                if (checkedItems.length) {
+                    parts.push(`
+                        <div class="cls-checklist-box">
+                            <div class="fw-semibold"><i class="fas fa-clipboard-check me-1"></i>Chuẩn bị thủ thuật đã xác nhận</div>
+                            <div class="cls-checklist-items">
+                                ${checkedItems.map((label) => `<span><i class="fas fa-check text-success me-1"></i>${escapeHtml(label)}</span>`).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+            }
+
+            return parts.join('');
+        }
+
         function renderApprovedClsHtml(clsList, withPanelWrapper) {
             const list = Array.isArray(clsList) ? clsList : [];
             const inner = list.length ? list.map((cls) => {
-                const chiSo = Array.isArray(cls.chiSoKetQua) ? cls.chiSoKetQua : (cls.chiSoKetQua && typeof cls.chiSoKetQua === 'object'
-                    ? Object.entries(cls.chiSoKetQua).map(([k, v]) => `${k}: ${v}`)
-                    : []);
+                const structuredHtml = renderClsStructuredDetails(cls);
                 const attachments = Array.isArray(cls.tepDinhKem) ? cls.tepDinhKem : [];
                 return `
-                    <div class="p-2 mb-2 bg-white border rounded small">
+                    <div class="cls-result-card">
                         <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                            <strong>${escapeHtml(cls.tenDichVu)}</strong>
+                            <strong class="text-dark">${escapeHtml(cls.tenDichVu)}</strong>
                             <span class="badge bg-primary">${escapeHtml(cls.tenNhom || cls.nhomDichVu)}</span>
                         </div>
                         ${cls.ketLuan ? `<div><strong>Kết luận:</strong> ${formatText(cls.ketLuan)}</div>` : ''}
                         ${cls.nhanXet ? `<div class="text-secondary"><strong>Nhận xét:</strong> ${formatText(cls.nhanXet)}</div>` : ''}
                         ${cls.deNghi ? `<div class="text-secondary"><strong>Đề nghị:</strong> ${formatText(cls.deNghi)}</div>` : ''}
-                        ${chiSo.length ? `<div class="mt-1 d-flex flex-wrap gap-1">${chiSo.map(c => `<span class="badge bg-light text-dark border">${escapeHtml(typeof c === 'object' ? JSON.stringify(c) : c)}</span>`).join('')}</div>` : ''}
-                        ${attachments.length ? `<div class="mt-1">${attachments.map((att, i) => {
+                        ${structuredHtml}
+                        ${attachments.length ? `<div class="mt-2 d-flex flex-wrap gap-1">${attachments.map((att, i) => {
                             const url = typeof att === 'string' ? att : (att?.url || '');
-                            const name = typeof att === 'string' ? `Tệp đính kèm #${i + 1}` : (att?.name || `Tệp #${i + 1}`);
+                            const name = typeof att === 'string' ? `Tệp đính kèm #${i + 1}` : (att?.title || att?.name || `Tệp #${i + 1}`);
                             return url && /^(https?:|\/|assets\/|uploads\/)/i.test(url)
-                                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm py-0 px-2 me-1"><i class="fas fa-paperclip me-1"></i>${escapeHtml(name)}</a>`
+                                ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm py-0 px-2"><i class="fas fa-paperclip me-1"></i>${escapeHtml(name)}</a>`
                                 : '';
                         }).join('')}</div>` : ''}
-                        <div class="text-muted mt-1" style="font-size:0.78rem;">
+                        <div class="cls-result-meta cls-tabular">
                             BS duyệt: ${escapeHtml(cls.tenBacSiDuyet || '—')} ${cls.thoiGianDuyet ? `• ${escapeHtml(cls.thoiGianDuyet)}` : ''}
                         </div>
                     </div>

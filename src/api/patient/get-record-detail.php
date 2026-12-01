@@ -78,6 +78,7 @@ try {
             dv.tenDichVu,
             dv.nhomDichVu,
             dv.tenNhom,
+            dv.mauKetQuaMacDinh,
             kq.maKetQua,
             kq.chiSoKetQua,
             kq.ketLuan,
@@ -106,12 +107,14 @@ try {
     $canLamSang = array_map(static function (array $c): array {
         $chiSo = !empty($c['chiSoKetQua']) ? json_decode((string)$c['chiSoKetQua'], true) : null;
         $tep = !empty($c['tepDinhKem']) ? json_decode((string)$c['tepDinhKem'], true) : [];
+        $mauKetQua = !empty($c['mauKetQuaMacDinh']) ? json_decode((string)$c['mauKetQuaMacDinh'], true) : null;
         return [
             'maChiTietChiDinh' => (int)$c['maChiTietChiDinh'],
             'maKetQua' => (int)$c['maKetQua'],
             'tenDichVu' => $c['tenDichVu'],
             'nhomDichVu' => $c['nhomDichVu'],
             'tenNhom' => $c['tenNhom'],
+            'mauKetQuaMacDinh' => is_array($mauKetQua) ? $mauKetQua : null,
             'chiSoKetQua' => is_array($chiSo) ? $chiSo : null,
             'ketLuan' => $c['ketLuan'] ?? '',
             'nhanXet' => $c['nhanXet'] ?? '',

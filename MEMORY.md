@@ -1,6 +1,6 @@
 # MEMORY.md — Eden Health Persistent Agent Memory
 
-_Last updated: 2026-11-30 by Antigravity_
+_Last updated: 2026-12-01 by Antigravity_
 _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 
 ---
@@ -10,16 +10,17 @@ _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 - **Foundation & RBAC (Tasks 1–3):** Done. State machine contract (`src/includes/clinical-state-contract.php`), CLS catalog (`17` services), DB migrations (`001`–`005`), and 8-permission staff RBAC (`src/includes/staff-permission.php`) implemented.
 - **Clinical Loop (Tasks 4–7):** Done. Nurse screening (`dieu-duong.html`), doctor CLS ordering/cancellation (`doctor/create-order.php`, `cancel-order.php`), shared CLS workspace (`can-lam-sang.html`), doctor result review (`review-paraclinical-result.php`), and idempotent record completion (`doctor/update-record.php`).
 - **Pharmacy, Billing & Portal (Tasks 8–10):** Done. Prescribing decoupled from stock deduction; pharmacist dispensing (`phat-thuoc.html`), consolidated cashier billing (`thu-ngan.html`), patient portal approved-CLS filtering, operational report & audit logs (`admin/operational-report.php`).
+- **QA / Manual Testing Readiness:** Prepared idempotent CLI test-fixture setup/reset script (`tools/setup-clinical-test-data.php`), seeded live local `datlichkham` with 3 dated test encounters + 1 low-stock test medicine (`[TEST_T1_T10]`), wrote end-to-end test checklist (`tasks/test-todo-tasks-1-10.md`), and fixed QA bugs `BUG-01` & `BUG-02` in `tasks/bugs.md`.
 - **Existing Core Modules:** Auth/OTP, patient booking + VNPAY sandbox, 1-time reschedule, doctor monthly schedule/leave presets, AI specialty triage (`AnythingLLM`), Brevo email notifications, and cron jobs.
 
 ---
 
 ## 2. Next Up
 
-See `tasks/todo.md` for full checklists. Remaining verification & polish items:
-1. Complete formal state-machine sign-off review with domain owner (`tasks/todo.md` Task 1).
-2. Verify `dieu-duong.html` mobile/desktop responsiveness and vital-sign validation UX (`tasks/todo.md` Task 4).
-3. Run live end-to-end 5-role clinic demo (reception -> nurse -> doctor -> CLS -> pharmacist -> cashier) against XAMPP MySQL (`datlichkham` currently has `0` rows in new CLS/dispensing/screening tables).
+See `tasks/todo.md` and `tasks/test-todo-tasks-1-10.md` for full checklists. Remaining verification & polish items:
+1. Run through the manual QA checklist in `tasks/test-todo-tasks-1-10.md` (end-to-end Happy Path Ca #1 + RBAC/edge-case/idempotency Ca #2 & #3) with XAMPP Apache + MySQL running.
+2. Complete formal state-machine sign-off review with domain owner (`tasks/todo.md` Task 1).
+3. Verify `dieu-duong.html` mobile/desktop responsiveness and vital-sign validation UX (`tasks/todo.md` Task 4).
 4. Audit/move hardcoded fallback keys in `src/config/llm.php` and `src/includes/vnpay.php` to `.env`-only before any public repo push.
 
 ---
@@ -65,6 +66,9 @@ _(Names and locations only — NEVER store real secret values here)_
 
 ## 7. Session Changelog
 
+- **2026-12-01 (Antigravity):** Fixed `BUG-01` (sequential check-in `STT` + per-doctor `STT khám #<soThuTu>` badge in `src/dieu-duong.html` & `src/assets/js/dieu-duong.js`) and `BUG-02` (structured CLS result rendering for `fields`, `sections`, `checklist` with Vietnamese labels/units/reference ranges in `src/ho-so-benh-an-ca-nhan.html`, plus `mauKetQuaMacDinh` returned from `src/api/patient/get-medical-records.php` and `src/api/patient/get-record-detail.php`). Regenerated `API.md` and marked both bugs resolved in `tasks/bugs.md`.
+- **2026-12-01 (Antigravity):** Logged BUG-01 (duplicate per-doctor `soThuTu` display in `dieu-duong.html`) into `tasks/bugs.md`; diagnosed & cleanly repaired XAMPP MariaDB corruption (InnoDB future-LSN, corrupted `multi-master.info`, bad Space ID `0xFFFFFFFE` in `bacsi.ibd`) with 0 errors and all 39 `datlichkham` tables intact; added reusable safe recovery tool `tools/fix-xampp-mysql.ps1` + `tools/fix-xampp-mysql.bat`.
+- **2026-12-01 (Antigravity):** Reviewed commits `eb22e9b..26d8baf` (Tasks 1–10), created repeatable local CLI fixture seeder/cleaner (`tools/setup-clinical-test-data.php`), seeded `datlichkham` with 3 test encounters + 1 low-stock test medicine (`[TEST_T1_T10]`), and wrote detailed manual/API QA checklist (`tasks/test-todo-tasks-1-10.md`).
 - **2026-11-30 (Antigravity):** Refactored AnythingLLM AI specialty triage (`src/includes/llm-service.php` with per-request `sessionId` + `reset`, `src/api/patient/ai-suggest-specialty.php` sending clean symptom-only RAG queries while rules live in AnythingLLM Workspace System Prompt). Verified `7/9` test cases with valid JSON after fixing LF chunking (`Chunk Size 1300`, `Overlap 0`, `Top N 3`, `num_ctx >= 4096`).
 - **2026-11-27 (Antigravity):** Created `MEMORY.md`, `API.md` (with `tools/gen-api-index.php`), `AGENTS.md`, `src/.env.example`, `src/config/llm.example.php`; rewrote `README.md` against live XAMPP `datlichkham` schema; hardened `.gitignore`.
 - **Recent commits (`Tasks 1–10`):** `26d8baf` (Task 10 patient portal/reports/audit) ← `ef54eea` (Task 9 cashier) ← `801979a` (Task 8 pharmacy dispensing) ← `a34b6bd` (Task 7 CLS review & idempotent completion) ← `f2dfcca`–`eb22e9b` (Tasks 1–6 clinical state machine, RBAC, nursing, CLS orders & UI).
