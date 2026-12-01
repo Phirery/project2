@@ -515,7 +515,7 @@
                 const names = resultData.lowStockMedicines.map((m) => `${m.tenThuoc} (còn ${m.soLuongTon})`).join(', ');
                 toastMsg += ` Cảnh báo tồn kho thấp: ${names}.`;
             }
-            showAlert(toastMsg, 'success');
+            showAlert('success', toastMsg);
             await loadQueue();
         } catch (err) {
             confirmModal?.hide();
@@ -579,7 +579,7 @@
 
             cancelModal?.hide();
             dispenseModal?.hide();
-            showAlert(data.message || 'Đã hủy phát đơn thuốc.', 'success');
+            showAlert('success', data.message || 'Đã hủy phát đơn thuốc.');
             await loadQueue();
         } catch (err) {
             errBox.textContent = err.message || 'Lỗi khi hủy đơn thuốc.';

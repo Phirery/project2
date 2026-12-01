@@ -370,7 +370,7 @@
             }
             billingModal.show();
         } catch (err) {
-            showAlert(err.message || 'Không thể mở chi tiết hóa đơn.', 'danger');
+            showAlert('danger', err.message || 'Không thể mở chi tiết hóa đơn.');
         }
     }
 
@@ -463,7 +463,7 @@
                 );
             }
 
-            showAlert(payload.message || 'Thanh toán thành công.', 'success');
+            showAlert('success', payload.message || 'Thanh toán thành công.');
             await loadQueue();
         } catch (err) {
             confirmModal?.hide();
@@ -561,7 +561,7 @@
             }
             printModal.show();
         } catch (err) {
-            showAlert(err.message || 'Không thể mở bản in hóa đơn.', 'danger');
+            showAlert('danger', err.message || 'Không thể mở bản in hóa đơn.');
         }
     }
 
