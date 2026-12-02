@@ -9,6 +9,9 @@
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-admin-css" rel="stylesheet" href="assets/css/sidebar-admin.css">
     <link rel="stylesheet" href="assets/css/admin-summary.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -21,41 +24,43 @@
         .summary-chip.morning { background: rgba(255, 193, 7, 0.12); border-color: rgba(255, 193, 7, 0.28); }
         .summary-chip.afternoon { background: rgba(0, 174, 239, 0.12); border-color: rgba(0, 174, 239, 0.26); }
         .summary-chip.packages { background: rgba(76, 175, 80, 0.12); border-color: rgba(76, 175, 80, 0.28); }
-        .dashboard-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; margin-bottom: 24px; }
-        .section-card { background: #fff; border-radius: 16px; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08); overflow: hidden; }
-        .section-card .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 24px 16px; border-bottom: 1px solid #edf0f5; background: linear-gradient(180deg, #fcfdff 0%, #ffffff 100%); }
+        .schedule-tabs-shell { background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 15px; box-shadow: var(--shadow-sm); overflow: hidden; }
+        .schedule-tab-content { padding: 24px; }
+        .dashboard-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; }
+        .section-card { background: #fff; border: 1px solid var(--border-color); border-radius: 14px; box-shadow: none; overflow: hidden; }
+        .section-card .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 22px 14px; border-bottom: 1px solid var(--border-color); background: var(--light-bg); }
         .section-card .card-header h5 { margin: 0; font-weight: 700; color: #253041; }
         .section-card .card-header p { margin: 6px 0 0; color: #687385; font-size: 0.92rem; }
-        .section-card .card-body { padding: 24px; }
+        .section-card .card-body { padding: 22px; }
         .preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
-        .preset-card { border: 2px solid #e7ecf3; border-radius: 16px; padding: 18px; background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%); cursor: pointer; transition: all 0.25s ease; text-align: left; }
-        .preset-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(41, 53, 72, 0.08); }
-        .preset-card.active { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.12); }
+        .preset-card { border: 2px solid #e7ecf3; border-radius: 14px; padding: 16px; background: #FFFFFF; cursor: pointer; transition: all 0.2s ease; text-align: left; }
+        .preset-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: #CBD5E1; }
+        .preset-card.active { border-color: var(--primary-blue); background: var(--primary-blue-light); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.12); }
         .preset-card.selected { border-color: #1f2937; box-shadow: 0 0 0 3px rgba(31, 41, 55, 0.08); }
         .preset-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; color: #243042; flex-wrap: wrap; gap: 6px; }
-        .preset-meta { color: #667085; font-size: 0.88rem; line-height: 1.5; }
-        .preset-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(74, 144, 226, 0.12); color: var(--primary-blue); }
+        .preset-meta { color: #667085; font-size: 0.88rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+        .preset-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(74, 144, 226, 0.14); color: var(--primary-blue-dark); }
         .preset-badge.upcoming { background: rgba(234, 88, 12, 0.1); color: #c2410c; border: 1.5px dashed rgba(234, 88, 12, 0.45); padding: 3px 9px; }
-        .preset-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border-radius: 14px; background: #f8fafc; border: 1px solid #e8edf4; }
+        .preset-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 18px; border-radius: 12px; background: var(--light-bg); border: 1px solid var(--border-color); }
         .preset-actions p { margin: 0; color: #5c6676; font-size: 0.9rem; }
-        .btn-primary-gradient { border: none; border-radius: 999px; padding: 11px 22px; font-weight: 700; color: #fff; background: var(--primary-blue); box-shadow: 0 10px 18px rgba(74, 144, 226, 0.22); }
-        .btn-primary-gradient:hover { transform: translateY(-1px); color: #fff; }
+        .btn-primary-gradient { border: none; border-radius: 8px; padding: 10px 20px; font-weight: 600; color: #fff; background: var(--primary-blue); transition: background-color 0.2s ease, transform 0.15s ease; }
+        .btn-primary-gradient:hover { background: var(--primary-blue-dark); transform: translateY(-1px); color: #fff; }
         .schedule-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-        .shift-card { border-radius: 16px; border: 1px solid #e7edf5; background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%); overflow: hidden; }
-        .shift-card-header { padding: 18px 20px 14px; border-bottom: 1px solid #edf2f7; }
+        .shift-card { border-radius: 14px; border: 1px solid var(--border-color); background: #FFFFFF; overflow: hidden; }
+        .shift-card-header { padding: 16px 18px 12px; border-bottom: 1px solid var(--border-color); background: var(--light-bg); }
         .shift-card-header h6 { margin: 0; font-size: 1rem; font-weight: 700; color: #223049; }
-        .shift-card-header p { margin: 6px 0 0; color: #667085; font-size: 0.88rem; }
-        .slot-list { padding: 18px 20px 20px; display: flex; flex-wrap: wrap; gap: 10px; }
-        .slot-pill { padding: 8px 12px; border-radius: 999px; background: #eef4ff; color: #32405a; font-weight: 600; font-size: 0.84rem; }
+        .shift-card-header p { margin: 6px 0 0; color: #667085; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+        .slot-list { padding: 16px 18px 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .slot-pill { padding: 7px 11px; border-radius: 999px; background: var(--primary-blue-light); color: var(--primary-blue-dark); font-weight: 600; font-size: 0.83rem; font-variant-numeric: tabular-nums; }
         .empty-state { padding: 32px 18px; text-align: center; color: #8a94a6; font-size: 0.92rem; }
-        .table-section { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 3px 15px rgba(0,0,0,0.08); }
+        .table-section { background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 22px; }
         .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .table-header h5 { color: #333; font-weight: 700; margin: 0; }
         .table-header p { margin: 6px 0 0; color: #666; font-size: 0.9rem; }
         .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
-        .toolbar .form-control { min-width: 260px; border-radius: 12px; border: 1px solid #dde4ee; padding: 10px 14px; }
+        .toolbar .form-control { min-width: 260px; border-radius: 10px; border: 1px solid #dde4ee; padding: 10px 14px; }
         .custom-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
-        .custom-table thead th { background: linear-gradient(135deg,#f8f9fa,#e9ecef); color: #495057; font-weight: 600; padding: 14px 15px; border: none; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .custom-table thead th { background: #F1F5F9; color: #475569; font-weight: 600; padding: 14px 15px; border: none; border-bottom: 2px solid var(--border-color); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
         .custom-table thead th:first-child { border-radius: 8px 0 0 8px; }
         .custom-table thead th:last-child { border-radius: 0 8px 8px 0; }
         .custom-table tbody tr { background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: all 0.25s; }
@@ -251,6 +256,7 @@
 
         @media (max-width: 992px) { .dashboard-grid, .schedule-preview { grid-template-columns: 1fr; } }
         @media (max-width: 768px) {
+            .schedule-tab-content { padding: 15px; }
             .preset-grid { grid-template-columns: 1fr; }
             .table-header, .toolbar, .preset-actions { flex-direction: column; align-items: stretch; }
             .preset-timeline { padding: 12px 14px 18px; }
@@ -267,95 +273,128 @@
         <div class="container-fluid">
 
             <!-- Summary Bar -->
-            <div class="summary-bar">
-                <div class="summary-chip preset"><i class="fas fa-stopwatch"></i><div class="summary-text"><span class="summary-label">Preset hiện tại</span><span class="summary-value" id="summaryPreset">--</span></div></div>
-                <div class="summary-chip morning"><i class="fas fa-sun"></i><div class="summary-text"><span class="summary-label">Ca sáng</span><span class="summary-value" id="summaryMorning">--</span></div></div>
-                <div class="summary-chip afternoon"><i class="fas fa-cloud-sun"></i><div class="summary-text"><span class="summary-label">Ca chiều</span><span class="summary-value" id="summaryAfternoon">--</span></div></div>
-                <div class="summary-chip packages"><i class="fas fa-briefcase-medical"></i><div class="summary-text"><span class="summary-label">Gói khám hoạt động</span><span class="summary-value" id="summaryPackages">--</span></div></div>
+            <div class="summary-bar mb-3">
+                <div class="summary-chip preset"><i class="fas fa-stopwatch"></i><div class="summary-text"><span class="summary-label">Preset hiện tại</span><span class="summary-value tabular-nums" id="summaryPreset">--</span></div></div>
+                <div class="summary-chip morning"><i class="fas fa-sun"></i><div class="summary-text"><span class="summary-label">Ca sáng</span><span class="summary-value tabular-nums" id="summaryMorning">--</span></div></div>
+                <div class="summary-chip afternoon"><i class="fas fa-cloud-sun"></i><div class="summary-text"><span class="summary-label">Ca chiều</span><span class="summary-value tabular-nums" id="summaryAfternoon">--</span></div></div>
+                <div class="summary-chip packages"><i class="fas fa-briefcase-medical"></i><div class="summary-text"><span class="summary-label">Gói khám hoạt động</span><span class="summary-value tabular-nums" id="summaryPackages">--</span></div></div>
             </div>
 
-            <!-- Preset Timeline -->
-            <div class="preset-timeline" id="presetTimelineSection" style="display:none;">
-                <div class="timeline-header">
-                    <div class="timeline-legend" id="timelineLegend"></div>
-                    <div class="timeline-range-btns">
-                        <button class="tl-range-btn active" data-days="7"  onclick="renderTimeline(7)">7 ngày</button>
-                        <button class="tl-range-btn"        data-days="15" onclick="renderTimeline(15)">15 ngày</button>
-                        <button class="tl-range-btn"        data-days="31" onclick="renderTimeline(31)">31 ngày</button>
-                    </div>
-                </div>
-                <div class="timeline-bar-wrap" id="timelineBarWrap">
-                    <div class="timeline-bar"   id="timelineBar"></div>
-                    <div class="tl-today-line"  id="timelineTodayLine" style="display:none;"></div>
-                    <div class="timeline-ticks" id="timelineTicks"></div>
-                </div>
-                <div class="tl-tooltip" id="tlTooltip"></div>
-            </div>
+            <div class="schedule-tabs-shell">
+                <ul class="nav nav-tabs custom-tabs" id="scheduleTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="schedule-tab-config" data-bs-toggle="tab" data-bs-target="#schedule-pane-config" type="button" role="tab" aria-controls="schedule-pane-config" aria-selected="true">
+                            <i class="fas fa-sliders-h"></i>Cấu hình suất khám
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="schedule-tab-timeline" data-bs-toggle="tab" data-bs-target="#schedule-pane-timeline" type="button" role="tab" aria-controls="schedule-pane-timeline" aria-selected="false">
+                            <i class="fas fa-stream"></i>Timeline Preset
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="schedule-tab-packages" data-bs-toggle="tab" data-bs-target="#schedule-pane-packages" type="button" role="tab" aria-controls="schedule-pane-packages" aria-selected="false">
+                            <i class="fas fa-box-open"></i>Quản lý gói khám
+                            <span class="badge bg-primary ms-1 tabular-nums" id="packagesCountBadge">0</span>
+                        </button>
+                    </li>
+                </ul>
 
-            <!-- Main Config Grid -->
-            <div class="dashboard-grid">
-                <div class="section-card">
-                    <div class="card-header">
-                        <div>
-                            <h5><i class="fas fa-calendar-alt me-2"></i>Cấu Hình Suất Khám</h5>
-                            <p>Đổi thời lượng mỗi suất để hệ thống tự sinh lại suất khám.</p>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div id="scheduleLoading" class="loading-block"><div class="spinner-border text-primary mb-3" role="status"></div><div>Đang tải cấu hình lịch biểu...</div></div>
-                        <div id="scheduleContent" style="display:none;">
-                            <div class="preset-grid" id="presetGrid"></div>
-                            <div class="preset-actions">
-                                <p id="presetHint">Mỗi lần đổi, hệ thống chỉ mở bộ suất khám mới cho các lịch tạo sau đó.</p>
-                                <button class="btn btn-primary-gradient" id="applyPresetBtn" type="button"><i class="fas fa-sync-alt me-2"></i>Áp Dụng Preset</button>
+                <div class="tab-content schedule-tab-content">
+                    <!-- Tab 1: Cấu hình suất khám & Preview -->
+                    <div class="tab-pane fade show active" id="schedule-pane-config" role="tabpanel" aria-labelledby="schedule-tab-config">
+                        <div class="dashboard-grid">
+                            <div class="section-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h5><i class="fas fa-calendar-alt me-2"></i>Cấu Hình Suất Khám</h5>
+                                        <p>Đổi thời lượng mỗi suất để hệ thống tự sinh lại suất khám.</p>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div id="scheduleLoading" class="loading-block"><div class="spinner-border text-primary mb-3" role="status"></div><div>Đang tải cấu hình lịch biểu...</div></div>
+                                    <div id="scheduleContent" style="display:none;">
+                                        <div class="preset-grid" id="presetGrid"></div>
+                                        <div class="preset-actions">
+                                            <p id="presetHint">Mỗi lần đổi, hệ thống chỉ mở bộ suất khám mới cho các lịch tạo sau đó.</p>
+                                            <button class="btn btn-primary-gradient" id="applyPresetBtn" type="button"><i class="fas fa-sync-alt me-2"></i>Áp Dụng Preset</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h5><i class="fas fa-clock me-2"></i>Preview Theo Buổi</h5>
+                                        <p>Xem ngay số suất và khung giờ đang được dùng ở mỗi buổi khám.</p>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div id="schedulePreviewLoading" class="loading-block"><div class="spinner-border text-primary mb-3" role="status"></div><div>Đang dựng preview lịch khám...</div></div>
+                                    <div class="schedule-preview" id="schedulePreview" style="display:none;"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="section-card">
-                    <div class="card-header">
-                        <div>
-                            <h5><i class="fas fa-clock me-2"></i>Preview Theo Buổi</h5>
-                            <p>Xem ngay số suất và khung giờ đang được dùng ở mỗi buổi khám.</p>
+                    <!-- Tab 2: Timeline Preset -->
+                    <div class="tab-pane fade" id="schedule-pane-timeline" role="tabpanel" aria-labelledby="schedule-tab-timeline">
+                        <div class="preset-timeline mb-0" id="presetTimelineSection" style="display:none; box-shadow:none; border:1px solid var(--border-color);">
+                            <div class="timeline-header">
+                                <div class="timeline-legend" id="timelineLegend"></div>
+                                <div class="timeline-range-btns">
+                                    <button class="tl-range-btn active" data-days="7"  onclick="renderTimeline(7)">7 ngày</button>
+                                    <button class="tl-range-btn"        data-days="15" onclick="renderTimeline(15)">15 ngày</button>
+                                    <button class="tl-range-btn"        data-days="31" onclick="renderTimeline(31)">31 ngày</button>
+                                </div>
+                            </div>
+                            <div class="timeline-bar-wrap" id="timelineBarWrap">
+                                <div class="timeline-bar"   id="timelineBar"></div>
+                                <div class="tl-today-line"  id="timelineTodayLine" style="display:none;"></div>
+                                <div class="timeline-ticks" id="timelineTicks"></div>
+                            </div>
+                            <div class="tl-tooltip" id="tlTooltip"></div>
+                        </div>
+                        <div id="presetTimelineEmpty" class="empty-state" style="display:none;">
+                            <i class="fas fa-stream d-block mb-2 fs-2 text-secondary"></i>
+                            Chưa có dữ liệu lịch sử preset để hiển thị timeline.
                         </div>
                     </div>
-                    <div class="card-body">
-                        <div id="schedulePreviewLoading" class="loading-block"><div class="spinner-border text-primary mb-3" role="status"></div><div>Đang dựng preview lịch khám...</div></div>
-                        <div class="schedule-preview" id="schedulePreview" style="display:none;"></div>
+
+                    <!-- Tab 3: Quản lý gói khám -->
+                    <div class="tab-pane fade" id="schedule-pane-packages" role="tabpanel" aria-labelledby="schedule-tab-packages">
+                        <div class="table-section">
+                            <div class="table-header">
+                                <div>
+                                    <h5><i class="fas fa-box-open me-2"></i>Quản Lý Gói Khám</h5>
+                                    <p>Gói khám chỉ thay đổi tên, mô tả, giá và trạng thái sử dụng. Thời lượng luôn đồng bộ với preset hiện tại.</p>
+                                </div>
+                                <button class="btn btn-primary-gradient" type="button" onclick="openPackageModal()"><i class="fas fa-plus me-2"></i>Thêm Gói Khám</button>
+                            </div>
+
+                            <div class="toolbar">
+                                <input type="text" id="packageSearch" class="form-control" placeholder="Tìm theo tên gói hoặc mô tả...">
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="custom-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 25%;">Gói khám</th>
+                                            <th style="width: 25%;">Thời lượng</th>
+                                            <th style="width: 23%;">Giá tiền</th>
+                                            <th style="width: 23%;">Trạng thái</th>
+                                            <th style="width: 4%; text-align: center;"><i class="fas fa-gear"></i></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="packageTableBody">
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Đang tải danh sách gói khám...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Package Table -->
-            <div class="table-section">
-                <div class="table-header">
-                    <div>
-                        <h5><i class="fas fa-box-open me-2"></i>Quản Lý Gói Khám</h5>
-                        <p>Gói khám chỉ thay đổi tên, mô tả, giá và trạng thái sử dụng. Thời lượng luôn đồng bộ với preset hiện tại.</p>
-                    </div>
-                    <button class="btn btn-primary-gradient" type="button" onclick="openPackageModal()"><i class="fas fa-plus me-2"></i>Thêm Gói Khám</button>
-                </div>
-
-                <div class="toolbar">
-                    <input type="text" id="packageSearch" class="form-control" placeholder="Tìm theo tên gói hoặc mô tả...">
-                </div>
-
-                <div class="table-responsive">
-                    <table class="custom-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 25%;">Gói khám</th>
-                                <th style="width: 25%;">Thời lượng</th>
-                                <th style="width: 23%;">Giá tiền</th>
-                                <th style="width: 23%;">Trạng thái</th>
-                                <th style="width: 4%; text-align: center;"><i class="fas fa-gear"></i></th>
-                            </tr>
-                        </thead>
-                        <tbody id="packageTableBody">
-                            <tr><td colspan="5" class="text-center text-muted py-4">Đang tải danh sách gói khám...</td></tr>
-                        </tbody>
-                    </table>
                 </div>
             </div>
         </div>
@@ -443,7 +482,7 @@
 
         // ─── Timeline state ───────────────────────────────────────────────────
         let currentTimelineDays = 7;
-        const TIMELINE_COLORS   = ['#4A90E2', '#7c3aed', '#059669', '#d97706', '#dc2626'];
+        const TIMELINE_COLORS   = ['#4A90E2', '#0D9488', '#059669', '#d97706', '#dc2626'];
         let presetColorMap      = {};
 
         // ─── Init ─────────────────────────────────────────────────────────────
@@ -454,9 +493,15 @@
             document.getElementById('packageForm').addEventListener('submit', handlePackageSubmit);
             document.getElementById('packageSearch').addEventListener('input', applyPackageFilter);
             document.getElementById('applyPresetBtn').addEventListener('click', handleApplyPreset);
+            document.getElementById('schedule-tab-timeline')?.addEventListener('shown.bs.tab', () => {
+                if (scheduleConfig) {
+                    renderTimeline(currentTimelineDays);
+                }
+            });
 
             await Promise.all([loadScheduleConfig(), loadPackages()]);
-            document.getElementById('page-content').style.display = 'block';
+            const pageContentEl = document.getElementById('page-content');
+            if (pageContentEl) pageContentEl.style.display = 'block';
         });
 
         // ─── Load schedule config ─────────────────────────────────────────────
@@ -603,6 +648,10 @@
         function updatePackageSummary() {
             const activeCount = allPackages.filter(pkg => Number(pkg.isActive) === 1).length;
             document.getElementById('summaryPackages').textContent = `${activeCount}/${allPackages.length}`;
+            const badge = document.getElementById('packagesCountBadge');
+            if (badge) {
+                badge.textContent = String(allPackages.length);
+            }
         }
 
         function updatePackageDurationNote() {
@@ -936,6 +985,7 @@
             currentTimelineDays = days || 7;
 
             const section      = document.getElementById('presetTimelineSection');
+            const emptyEl      = document.getElementById('presetTimelineEmpty');
             const barEl        = document.getElementById('timelineBar');
             const ticksEl      = document.getElementById('timelineTicks');
             const todayLineEl  = document.getElementById('timelineTodayLine');
@@ -944,9 +994,11 @@
             const history = scheduleConfig?.presetHistory;
             if (!history || !history.length) {
                 section.style.display = 'none';
+                if (emptyEl) emptyEl.style.display = 'block';
                 return;
             }
 
+            if (emptyEl) emptyEl.style.display = 'none';
             section.style.display = 'block';
 
             // Date range: centre on today

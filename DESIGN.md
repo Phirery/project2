@@ -25,6 +25,8 @@
   - Không dùng biến legacy `--primary-purple` hoặc `--secondary-purple` trong code mới (các biến này trong CSS dùng chung chỉ giữ lại cho tương thích ngược).
 - **KHÔNG dùng hiệu ứng "AI slop":**
   - Không dùng glassmorphism mờ nặng chồng chéo, blob/hình cầu trôi nổi trang trí dày đặc, icon nảy/lắc liên tục (`pulse`/`float`) gây mất tập trung trong màn hình nghiệp vụ, hoặc đổ bóng màu neon rực.
+- **KHÔNG dùng hiệu ứng số chạy tăng dần (Count-up animation):**
+  - Mọi thẻ KPI, chỉ số thống kê và badge số lượng (`animateNumber` hoặc đếm tăng dần bằng `setInterval`) **phải** hiển thị giá trị thực ngay lập tức với `font-variant-numeric: tabular-nums;`, không chạy số từ `0` lên gây trễ đọc và mỏi mắt khi chuyển trang.
 
 ### NÊN DÙNG THAY THẾ (DO USE)
 - **Màu đơn sắc (Flat Solid Fill)** từ bộ token chuẩn (`var(--primary-blue)`, `var(--primary-blue-dark)`, `var(--secondary-green)`).
@@ -169,13 +171,26 @@ Hệ thống chia thành **2 nhóm layout chính**, tái sử dụng sẵn CSS &
 
 ### 6.6. Modal, Tabs & Phân Trang
 - **Modal:** `.modal-content` bo góc `14px–16px`, `.modal-header` nền đơn sắc `var(--primary-blue)` chữ trắng (`.btn-close` đảo màu trắng) hoặc nền sáng có đường viền dưới rõ ràng.
-- **Tabs (`.custom-tabs`):** Đường viền dưới `2px solid #E8EEF5`, tab active có chữ `var(--primary-blue)` và `border-bottom: 3px solid var(--primary-blue)`, nền trong suốt.
+- **Tabs chuẩn hóa (3 biến thể):**
+  1. **Tab ngang cấp trang (`.custom-tabs`):**
+     - Đặt sát mép trên `.section-card`, đường viền dưới `2px solid #E8EEF5`, `flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;`.
+     - Tab active dùng nền trong suốt, chữ `var(--primary-blue)`, `font-weight: 600` và `border-bottom: 3px solid var(--primary-blue)`. Có thể gắn badge đếm bo tròn với `tabular-nums`.
+  2. **Tab dọc phụ bên trong nội dung (`.vertical-tabs-shell` / `.vertical-tabs-nav`):**
+     - Dùng khi một tab chính hoặc thẻ kết quả chứa nhiều nhóm dữ liệu chuyên sâu (ví dụ: Kết quả khám mới nhất của bệnh nhân gồm Chẩn đoán & Điều trị, Đơn thuốc, Cận lâm sàng, Hóa đơn & Chi phí).
+     - **Desktop (`> 768px`):** Bố cục 2 cột `grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start;`. Thanh điều hướng bên trái nền `#F7F9FC`, viền `1px solid var(--border-color)`, bo góc `12px`, padding `8px`. Nút `.vertical-tab-btn.active` dùng nền `var(--primary-blue-light)`, chữ `var(--primary-blue-dark)`, viền trái `3px solid var(--primary-blue)`.
+     - **Mobile (`<= 768px`):** Tự động gộp thành 1 cột; `.vertical-tabs-nav` chuyển sang hàng ngang cuộn mượt (`flex-direction: row; overflow-x: auto;`) với viền nhấn dưới `3px solid var(--primary-blue)`.
+     - **Accessibility (WAI-ARIA):** Bắt buộc dùng `role="tablist"`, `aria-orientation="vertical"` (desktop), `role="tab"`, `aria-selected`, `aria-controls`, `role="tabpanel"` và hỗ trợ phím mũi tên (`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`).
+  3. **Tab ngang trong Modal (`.modal-tabs`):**
+     - Dùng trong các modal có biểu mẫu dài hoặc nhiều nhóm thông tin (như modal hoàn thành/xem hồ sơ bệnh án của bác sĩ, modal chi tiết hồ sơ của bệnh nhân).
+     - Đặt ngay dưới thanh tóm tắt bệnh nhân nhỏ gọn; giữ `.modal-footer` với các nút hành động luôn hiển thị cố định ở đáy modal.
+     - Khi xác thực form thất bại ở trường bắt buộc (`required`), phải tự động chuyển sang tab chứa trường lỗi và focus vào ô nhập đó.
 - **Pagination:** Nút trang active dùng nền đơn sắc `var(--primary-blue)`, chữ `#FFFFFF`, viền `var(--primary-blue)`.
 
-### 6.7. Trạng Thái Tải, Trống & Lỗi (Loading / Empty / Error)
+### 6.7. Trạng Thái Tải, Trống, Lỗi & Độ Ổn Định Khung Giao Diện (Loading / Empty / Error / Anti-Flicker)
 - **Loading:** Spinner Bootstrap màu `var(--primary-blue)` kèm chữ mô tả ngắn (ví dụ: *"Đang tải danh sách lịch khám..."*).
 - **Empty State:** Icon trung tính (`#CBD5E1`), tiêu đề rõ ràng, mô tả ngắn và nút hành động tiếp theo (nếu có).
 - **Error State:** Khung cảnh báo rõ nguyên nhân + nút *"Thử lại"*.
+- **Độ ổn định khung (Anti-Flicker Shell):** Các cổng nội bộ dùng sidebar nạp động phải giữ trước không gian sidebar/top-bar ngay trước khi JS gắn xong (`body:not(.sidebar-ready)`), gắn đồng bộ từ cache phiên hợp lệ, và đối chiếu thay đổi (DOM diff) trước khi cập nhật avatar hoặc menu để tránh chớp màn hình khi chuyển trang hoặc tải lại trang.
 
 ---
 

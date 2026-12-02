@@ -656,6 +656,16 @@
                 
                 if (data.success) {
                     showAlert('success', 'Đăng nhập thành công!');
+                    try {
+                        [
+                            'eden_sidebar_html_nhanvien_v1',
+                            'eden_sidebar_html_doctor_v1',
+                            'eden_sidebar_html_admin_v1',
+                            'eden_staff_rbac_v1',
+                            'eden_doctor_profile_v1',
+                            'eden_admin_profile_v1'
+                        ].forEach((k) => sessionStorage.removeItem(k));
+                    } catch (e) {}
                     
                     setTimeout(() => {
                         switch(data.role) {

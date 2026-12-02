@@ -10,6 +10,9 @@
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-admin-css" rel="stylesheet" href="assets/css/sidebar-admin.css">
     <link rel="stylesheet" href="assets/css/admin-summary.css">
     <style>
@@ -32,10 +35,11 @@
 
         .stat-card {
             background: white;
+            border: 1px solid var(--border-color);
             border-radius: 15px;
             padding: 20px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-            transition: all 0.3s;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.25s;
             position: relative;
             overflow: hidden;
             cursor: pointer;
@@ -113,8 +117,9 @@
         .stat-number {
             font-size: 2rem;
             font-weight: 700;
-            color: #333;
+            color: var(--text-primary);
             margin: 10px 0;
+            font-variant-numeric: tabular-nums;
         }
 
         .stat-label {
@@ -156,13 +161,25 @@
         }
 
         .summary-chip.password-pending {
-            background: rgba(155, 89, 182, 0.12);
-            border-color: rgba(155, 89, 182, 0.28);
+            background: rgba(13, 148, 136, 0.12);
+            border-color: rgba(13, 148, 136, 0.28);
         }
 
         .summary-chip.locked {
             background: rgba(108, 117, 125, 0.12);
             border-color: rgba(108, 117, 125, 0.28);
+        }
+
+        .section-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .dashboard-tab-content {
+            padding: 24px;
         }
 
         .management-block {
@@ -187,10 +204,11 @@
 
         .management-card {
             background: white;
+            border: 1px solid var(--border-color);
             border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
-            transition: all 0.3s;
+            padding: 26px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.25s;
             cursor: pointer;
             position: relative;
             overflow: hidden;
@@ -267,23 +285,11 @@
             gap: 12px;
         }
 
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.5;
-            }
-        }
-
-        .loading {
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-
         @media (max-width: 768px) {
+            .dashboard-tab-content {
+                padding: 15px;
+            }
+
             .section-title {
                 font-size: 1.4rem;
             }
@@ -368,208 +374,241 @@
     <div id="sidebar-placeholder"></div>
 
     <div id="page-content" style="display:none;">
-        <h3 class="section-title">Thống kê tổng quan</h3>
+        <div class="section-card">
+            <ul class="nav nav-tabs custom-tabs" id="adminDashboardTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="dash-tab-overview" data-bs-toggle="tab" data-bs-target="#dash-pane-overview" type="button" role="tab" aria-controls="dash-pane-overview" aria-selected="true">
+                        <i class="fas fa-chart-pie"></i>Tổng quan hệ thống
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="dash-tab-quick" data-bs-toggle="tab" data-bs-target="#dash-pane-quick" type="button" role="tab" aria-controls="dash-pane-quick" aria-selected="false">
+                        <i class="fas fa-bolt"></i>Truy cập nhanh
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="dash-tab-extended" data-bs-toggle="tab" data-bs-target="#dash-pane-extended" type="button" role="tab" aria-controls="dash-pane-extended" aria-selected="false">
+                        <i class="fas fa-layer-group"></i>Quản trị mở rộng
+                    </button>
+                </li>
+            </ul>
 
-        <div class="stats-container">
-            <div class="stat-card purple" onclick="window.location.href='quan-ly-lich-kham.html'">
-                <div class="stat-main">
-                    <div class="stat-metric">
-                        <div class="stat-number" id="totalAppointments">0</div>
-                        <div class="stat-label">Tổng lịch khám</div>
-                    </div>
-                </div>
-                <div class="stat-trend up">
-                    <i class="fas fa-arrow-up me-1"></i>Hệ thống hoạt động tốt
-                </div>
-            </div>
+            <div class="tab-content dashboard-tab-content">
+                <div class="tab-pane fade show active" id="dash-pane-overview" role="tabpanel" aria-labelledby="dash-tab-overview">
+                    <h3 class="section-title">Thống kê tổng quan</h3>
 
-            <div class="stat-card blue" onclick="window.location.href='quan-ly-benh-nhan.html'">
-                <div class="stat-main">
-                    <div class="stat-metric">
-                        <div class="stat-number" id="totalPatients">0</div>
-                        <div class="stat-label">Tổng bệnh nhân</div>
-                    </div>
-                </div>
-                <div class="stat-trend up">
-                    <i class="fas fa-arrow-up me-1"></i>Đang tăng trưởng
-                </div>
-            </div>
-
-            <div class="stat-card green" onclick="window.location.href='quan-ly-bac-si.html'">
-                <div class="stat-main">
-                    <div class="stat-metric">
-                        <div class="stat-number" id="totalDoctors">0</div>
-                        <div class="stat-label">Tổng bác sĩ</div>
-                    </div>
-                </div>
-                <div class="stat-trend up">
-                    <i class="fas fa-arrow-up me-1"></i>Đội ngũ chuyên nghiệp
-                </div>
-            </div>
-
-            <div class="stat-card orange" onclick="window.location.href='quan-ly-khoa.html'">
-                <div class="stat-main">
-                    <div class="stat-metric">
-                        <div class="stat-number" id="totalDepartments">0</div>
-                        <div class="stat-label">Tổng khoa</div>
-                    </div>
-                </div>
-                <div class="stat-trend">
-                    <i class="fas fa-check-circle me-1"></i>Đang hoạt động tốt
-                </div>
-            </div>
-        </div>
-
-        <div class="summary-bar dashboard-summary" aria-label="Chỉ báo vận hành nhanh">
-            <div class="summary-chip unread is-clickable" onclick="window.location.href='thong-bao-admin.html'">
-                <i class="fas fa-envelope-open-text"></i>
-                <span class="summary-label">Thông báo chưa đọc</span>
-                <span class="summary-value" id="quickUnreadNotifications">0</span>
-            </div>
-            <div class="summary-chip contact-pending is-clickable" onclick="window.location.href='quan-ly-lien-he.html'">
-                <i class="fas fa-life-ring"></i>
-                <span class="summary-label">Liên hệ chờ xử lý</span>
-                <span class="summary-value" id="quickPendingContacts">0</span>
-            </div>
-            <div class="summary-chip password-pending is-clickable" onclick="window.location.href='thong-bao-admin.html'">
-                <i class="fas fa-key"></i>
-                <span class="summary-label">Yêu cầu reset mật khẩu</span>
-                <span class="summary-value" id="quickPendingPasswordResets">0</span>
-            </div>
-            <div class="summary-chip locked is-clickable" onclick="window.location.href='quan-ly-tai-khoan.html'">
-                <i class="fas fa-user-lock"></i>
-                <span class="summary-label">Tài khoản đang khóa</span>
-                <span class="summary-value" id="quickLockedAccounts">0</span>
-            </div>
-        </div>
-
-        <div class="management-section">
-            <h3 class="section-title">Quản lý</h3>
-
-            <div class="management-block">
-                <h4 class="management-block-title"><i class="fas fa-bolt"></i>Truy cập nhanh</h4>
-                <div class="management-grid">
-                    <a href="quan-ly-lich-kham.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-calendar-alt"></i>
+                    <div class="stats-container">
+                        <div class="stat-card purple" onclick="window.location.href='quan-ly-lich-kham.html'">
+                            <div class="stat-main">
+                                <div class="stat-metric">
+                                    <div class="stat-number" id="totalAppointments">0</div>
+                                    <div class="stat-label">Tổng lịch khám</div>
+                                </div>
+                            </div>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up me-1"></i>Hệ thống hoạt động tốt
+                            </div>
                         </div>
-                        <h4 class="management-title">Quản lý lịch khám</h4>
-                        <p class="management-desc">
-                            Xem và quản lý toàn bộ lịch khám của bệnh nhân. Cập nhật trạng thái, xác nhận.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
 
-                    <a href="quan-ly-benh-nhan.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-heartbeat"></i>
+                        <div class="stat-card blue" onclick="window.location.href='quan-ly-benh-nhan.html'">
+                            <div class="stat-main">
+                                <div class="stat-metric">
+                                    <div class="stat-number" id="totalPatients">0</div>
+                                    <div class="stat-label">Tổng bệnh nhân</div>
+                                </div>
+                            </div>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up me-1"></i>Đang tăng trưởng
+                            </div>
                         </div>
-                        <h4 class="management-title">Quản lý bệnh nhân</h4>
-                        <p class="management-desc">
-                            Xem danh sách bệnh nhân, hồ sơ khám bệnh, lịch sử điều trị và thông tin cá nhân.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
 
-                    <a href="quan-ly-bac-si.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-stethoscope"></i>
+                        <div class="stat-card green" onclick="window.location.href='quan-ly-bac-si.html'">
+                            <div class="stat-main">
+                                <div class="stat-metric">
+                                    <div class="stat-number" id="totalDoctors">0</div>
+                                    <div class="stat-label">Tổng bác sĩ</div>
+                                </div>
+                            </div>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up me-1"></i>Đội ngũ chuyên nghiệp
+                            </div>
                         </div>
-                        <h4 class="management-title">Quản lý bác sĩ</h4>
-                        <p class="management-desc">
-                            Quản lý thông tin bác sĩ, chuyên khoa, lịch làm việc và đánh giá từ bệnh nhân.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
 
-                    <a href="thong-bao-admin.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-bell"></i>
+                        <div class="stat-card orange" onclick="window.location.href='quan-ly-khoa.html'">
+                            <div class="stat-main">
+                                <div class="stat-metric">
+                                    <div class="stat-number" id="totalDepartments">0</div>
+                                    <div class="stat-label">Tổng khoa</div>
+                                </div>
+                            </div>
+                            <div class="stat-trend">
+                                <i class="fas fa-check-circle me-1"></i>Đang hoạt động tốt
+                            </div>
                         </div>
-                        <h4 class="management-title">Thông báo admin</h4>
-                        <p class="management-desc">
-                            Gửi và quản lý thông báo nội bộ, cập nhật hệ thống và nhắc việc cho quản trị viên.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                    </div>
 
-                    <a href="quan-ly-lien-he.html" class="management-card">
-                        <div class="management-icon">
+                    <div class="summary-bar dashboard-summary mb-0" aria-label="Chỉ báo vận hành nhanh">
+                        <div class="summary-chip unread is-clickable" onclick="window.location.href='thong-bao-admin.html'">
                             <i class="fas fa-envelope-open-text"></i>
+                            <span class="summary-label">Thông báo chưa đọc</span>
+                            <span class="summary-value tabular-nums" id="quickUnreadNotifications">0</span>
                         </div>
-                        <h4 class="management-title">Quản lý liên hệ</h4>
-                        <p class="management-desc">
-                            Theo dõi phản hồi, hỗ trợ yêu cầu từ người dùng và cập nhật trạng thái xử lý liên hệ.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                        <div class="summary-chip contact-pending is-clickable" onclick="window.location.href='quan-ly-lien-he.html'">
+                            <i class="fas fa-life-ring"></i>
+                            <span class="summary-label">Liên hệ chờ xử lý</span>
+                            <span class="summary-value tabular-nums" id="quickPendingContacts">0</span>
+                        </div>
+                        <div class="summary-chip password-pending is-clickable" onclick="window.location.href='thong-bao-admin.html'">
+                            <i class="fas fa-key"></i>
+                            <span class="summary-label">Yêu cầu reset mật khẩu</span>
+                            <span class="summary-value tabular-nums" id="quickPendingPasswordResets">0</span>
+                        </div>
+                        <div class="summary-chip locked is-clickable" onclick="window.location.href='quan-ly-tai-khoan.html'">
+                            <i class="fas fa-user-lock"></i>
+                            <span class="summary-label">Tài khoản đang khóa</span>
+                            <span class="summary-value tabular-nums" id="quickLockedAccounts">0</span>
+                        </div>
+                    </div>
                 </div>
-            </div>
 
-            <div class="management-block">
-                <h4 class="management-block-title"><i class="fas fa-layer-group"></i>Quản trị mở rộng</h4>
-                <div class="management-grid">
-                    <a href="quan-ly-khoa.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-procedures"></i>
-                        </div>
-                        <h4 class="management-title">Quản lý khoa</h4>
-                        <p class="management-desc">
-                            Quản lý thông tin các khoa trong bệnh viện. Thêm mới, chỉnh sửa hoặc xóa khoa.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                <div class="tab-pane fade" id="dash-pane-quick" role="tabpanel" aria-labelledby="dash-tab-quick">
+                    <h3 class="section-title">Truy cập nhanh</h3>
+                    <div class="management-grid">
+                        <a href="quan-ly-lich-kham.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý lịch khám</h4>
+                            <p class="management-desc">
+                                Xem và quản lý toàn bộ lịch khám của bệnh nhân. Cập nhật trạng thái, xác nhận.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
 
-                    <a href="thong-ke.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-chart-pie"></i>
-                        </div>
-                        <h4 class="management-title">Thống kê</h4>
-                        <p class="management-desc">
-                            Xem báo cáo thống kê chi tiết về doanh thu, lượt khám, đánh giá dịch vụ.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                        <a href="quan-ly-benh-nhan.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-heartbeat"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý bệnh nhân</h4>
+                            <p class="management-desc">
+                                Xem danh sách bệnh nhân, hồ sơ khám bệnh, lịch sử điều trị và thông tin cá nhân.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
 
-                    <a href="quan-ly-tai-khoan.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-user-shield"></i>
-                        </div>
-                        <h4 class="management-title">Quản lý tài khoản</h4>
-                        <p class="management-desc">
-                            Quản lý tài khoản người dùng, phân quyền, khóa/mở khóa tài khoản và bảo mật.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                        <a href="quan-ly-bac-si.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-stethoscope"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý bác sĩ</h4>
+                            <p class="management-desc">
+                                Quản lý thông tin bác sĩ, chuyên khoa, lịch làm việc và đánh giá từ bệnh nhân.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
 
-                    <a href="quan-ly-thuoc.html" class="management-card">
-                        <div class="management-icon">
-                            <i class="fas fa-pills"></i>
-                        </div>
-                        <h4 class="management-title">Quản lý thuốc</h4>
-                        <p class="management-desc">
-                            Quản lý danh mục thuốc, thông tin sử dụng, tồn kho và cập nhật dữ liệu kê đơn.
-                        </p>
-                        <span class="management-arrow">
-                            Truy cập <i class="fas fa-arrow-right"></i>
-                        </span>
-                    </a>
+                        <a href="thong-bao-admin.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <h4 class="management-title">Thông báo admin</h4>
+                            <p class="management-desc">
+                                Gửi và quản lý thông báo nội bộ, cập nhật hệ thống và nhắc việc cho quản trị viên.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+
+                        <a href="quan-ly-lien-he.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-envelope-open-text"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý liên hệ</h4>
+                            <p class="management-desc">
+                                Theo dõi phản hồi, hỗ trợ yêu cầu từ người dùng và cập nhật trạng thái xử lý liên hệ.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="dash-pane-extended" role="tabpanel" aria-labelledby="dash-tab-extended">
+                    <h3 class="section-title">Quản trị mở rộng</h3>
+                    <div class="management-grid">
+                        <a href="quan-ly-khoa.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-procedures"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý khoa</h4>
+                            <p class="management-desc">
+                                Quản lý thông tin các khoa trong bệnh viện. Thêm mới, chỉnh sửa hoặc xóa khoa.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+
+                        <a href="quan-ly-lich-bieu.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-calendar-week"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý lịch biểu</h4>
+                            <p class="management-desc">
+                                Cấu hình preset thời lượng suất khám, timeline hiệu lực và danh sách gói khám.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+
+                        <a href="thong-ke.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h4 class="management-title">Thống kê</h4>
+                            <p class="management-desc">
+                                Xem báo cáo thống kê chi tiết về doanh thu, lượt khám, đánh giá dịch vụ.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+
+                        <a href="quan-ly-tai-khoan.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-user-shield"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý tài khoản</h4>
+                            <p class="management-desc">
+                                Quản lý tài khoản người dùng, phân quyền, khóa/mở khóa tài khoản và bảo mật.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+
+                        <a href="quan-ly-thuoc.html" class="management-card">
+                            <div class="management-icon">
+                                <i class="fas fa-pills"></i>
+                            </div>
+                            <h4 class="management-title">Quản lý thuốc</h4>
+                            <p class="management-desc">
+                                Quản lý danh mục thuốc, thông tin sử dụng, tồn kho và cập nhật dữ liệu kê đơn.
+                            </p>
+                            <span class="management-arrow">
+                                Truy cập <i class="fas fa-arrow-right"></i>
+                            </span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

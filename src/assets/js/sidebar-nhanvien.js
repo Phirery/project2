@@ -2,6 +2,8 @@
     'use strict';
 
     const DEFAULT_DB_AVATAR_KEY = 'samples/paper.png';
+    const SIDEBAR_HTML_CACHE_KEY = 'eden_sidebar_html_nhanvien_v1';
+    const STAFF_RBAC_CACHE_KEY = 'eden_staff_rbac_v1';
 
     const PAGE_META_MAP = {
         'dashboard-nhanvien.html': {
@@ -56,6 +58,41 @@
         },
     };
 
+    function readSessionCache(key) {
+        try {
+            return sessionStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeSessionCache(key, value) {
+        try {
+            sessionStorage.setItem(key, value);
+        } catch (e) {
+            // Ignore storage quota / privacy mode errors
+        }
+    }
+
+    function readJsonCache(key) {
+        const raw = readSessionCache(key);
+        if (!raw) return null;
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearStaffCache() {
+        try {
+            sessionStorage.removeItem(STAFF_RBAC_CACHE_KEY);
+            sessionStorage.removeItem(SIDEBAR_HTML_CACHE_KEY);
+        } catch (e) {
+            // Ignore
+        }
+    }
+
     function getCurrentRouteInfo() {
         const file = window.location.pathname.split('/').pop() || 'dashboard-nhanvien.html';
         const params = new URLSearchParams(window.location.search);
@@ -69,21 +106,44 @@
         return { file, nhom, fullKey, meta };
     }
 
+    function mountSidebarHtml(html) {
+        const placeholder = document.getElementById('sidebar-placeholder');
+        if (placeholder) {
+            placeholder.innerHTML = html;
+        }
+        movePageContent();
+        loadSidebarCSS();
+        setupMobileMenu();
+        setupScrollEffects();
+        updatePageTitle();
+        document.body.classList.add('sidebar-ready');
+    }
+
     async function loadSidebar() {
+        const cachedHtml = readSessionCache(SIDEBAR_HTML_CACHE_KEY);
+        const cachedCtx = readJsonCache(STAFF_RBAC_CACHE_KEY);
+
+        if (cachedHtml) {
+            mountSidebarHtml(cachedHtml);
+            if (cachedCtx) {
+                applyStaffVisualContext(cachedCtx);
+            }
+            await loadStaffRbacContext();
+            return;
+        }
+
         try {
             const response = await fetch(COMPONENT_PATH + 'sidebar-nhanvien.html');
             const html = await response.text();
-
-            const placeholder = document.getElementById('sidebar-placeholder');
-            if (placeholder) {
-                placeholder.innerHTML = html;
+            writeSessionCache(SIDEBAR_HTML_CACHE_KEY, html);
+            mountSidebarHtml(html);
+            if (cachedCtx) {
+                applyStaffVisualContext(cachedCtx);
             }
-
-            movePageContent();
-            loadSidebarCSS();
-            await initSidebar();
+            await loadStaffRbacContext();
         } catch (error) {
             console.error('Error loading sidebar:', error);
+            document.body.classList.add('sidebar-ready');
         }
     }
 
@@ -108,13 +168,6 @@
         document.head.appendChild(link);
     }
 
-    async function initSidebar() {
-        setupMobileMenu();
-        setupScrollEffects();
-        updatePageTitle();
-        await loadStaffRbacContext();
-    }
-
     function hasCustomAvatar(avatarUrl) {
         return typeof avatarUrl === 'string'
             && avatarUrl.trim() !== ''
@@ -122,26 +175,32 @@
     }
 
     function renderStaffHeaderAvatars(avatarUrl, fallbackText) {
+        const useImage = hasCustomAvatar(avatarUrl);
+        const nextKey = useImage ? `img:${avatarUrl}` : `text:${fallbackText}`;
+
         document.querySelectorAll('#sidebarUserAvatar, #topUserAvatar').forEach((el) => {
             if (!el) return;
+            if (el.dataset.avatarKey === nextKey) return;
+
+            el.dataset.avatarKey = nextKey;
             el.innerHTML = '';
             el.style.overflow = 'hidden';
 
-            if (hasCustomAvatar(avatarUrl)) {
+            const fallbackSpan = document.createElement('span');
+            fallbackSpan.className = 'user-avatar-fallback';
+            fallbackSpan.textContent = fallbackText;
+            el.appendChild(fallbackSpan);
+
+            if (useImage) {
                 const img = document.createElement('img');
+                img.className = 'user-avatar-img';
                 img.src = avatarUrl;
                 img.alt = 'Avatar nhân viên';
-                img.style.width = '100%';
-                img.style.height = '100%';
-                img.style.objectFit = 'cover';
-                img.style.borderRadius = '50%';
                 img.onerror = () => {
-                    el.innerHTML = '';
-                    el.textContent = fallbackText;
+                    img.remove();
+                    el.dataset.avatarKey = `text:${fallbackText}`;
                 };
                 el.appendChild(img);
-            } else {
-                el.textContent = fallbackText;
             }
         });
     }
@@ -165,9 +224,24 @@
         if (loadingEl) {
             loadingEl.remove();
         }
+
+        const list = Array.isArray(modules) ? modules : [];
+        const sig = JSON.stringify(list.map((m) => [
+            m.group || '',
+            m.href || '',
+            m.pageKey || '',
+            m.icon || '',
+            m.label || '',
+        ]));
+
+        if (menu.dataset.modulesSig === sig) {
+            setActiveNavLink();
+            return;
+        }
+        menu.dataset.modulesSig = sig;
         menu.querySelectorAll('.sidebar-dynamic-item').forEach((el) => el.remove());
 
-        if (!Array.isArray(modules) || modules.length === 0) {
+        if (list.length === 0) {
             const emptyLi = document.createElement('li');
             emptyLi.className = 'sidebar-menu-empty sidebar-dynamic-item';
             emptyLi.textContent = 'Chưa được cấp quyền module';
@@ -176,7 +250,7 @@
         }
 
         let lastGroup = null;
-        modules.forEach((mod) => {
+        list.forEach((mod) => {
             if (mod.group && mod.group !== lastGroup) {
                 const groupLi = document.createElement('li');
                 groupLi.className = 'sidebar-group-label sidebar-dynamic-item';
@@ -211,8 +285,11 @@
         if (!contentArea) return;
 
         const existing = document.getElementById('staffDemoBanner');
-        if (existing) existing.remove();
-        if (!isDemo) return;
+        if (!isDemo) {
+            if (existing) existing.remove();
+            return;
+        }
+        if (existing) return;
 
         const banner = document.createElement('div');
         banner.id = 'staffDemoBanner';
@@ -226,6 +303,45 @@
             <span class="badge bg-warning text-dark">RBAC Demo</span>
         `;
         contentArea.prepend(banner);
+    }
+
+    function applyStaffVisualContext(ctx) {
+        const staff = ctx.staff || {};
+        const userName = staff.tenNhanVien || staff.tenDangNhap || 'Nhân viên';
+        const avatarFallback = userName.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase() || 'NV';
+        const roleLabel = formatRoleDisplay(ctx.roles, ctx.isDemo);
+
+        STAFF_INFO = {
+            id: staff.id || null,
+            maNhanVien: staff.maNhanVien || null,
+            tenDangNhap: staff.tenDangNhap || '',
+            tenNhanVien: userName,
+            loaiNhanVien: staff.loaiNhanVien || null,
+            avatar: staff.avatar || '',
+            vaiTro: 'nhanvien',
+            isDemo: Boolean(ctx.isDemo),
+            roles: Array.isArray(ctx.roles) ? ctx.roles : [],
+            permissions: Array.isArray(ctx.permissions) ? ctx.permissions : [],
+            modules: Array.isArray(ctx.modules) ? ctx.modules : [],
+        };
+        window.STAFF_INFO = STAFF_INFO;
+
+        ['topUserName', 'sidebarUserName'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && el.textContent !== userName) {
+                el.textContent = userName;
+            }
+        });
+
+        ['topUserRole', 'sidebarUserRole'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && el.textContent !== roleLabel) {
+                el.textContent = roleLabel;
+            }
+        });
+
+        renderStaffHeaderAvatars(staff.avatar, avatarFallback);
+        renderSidebarModules(STAFF_INFO.modules);
     }
 
     function enforceCurrentPageAccess(context) {
@@ -271,6 +387,7 @@
             });
 
             if (response.status === 401) {
+                clearStaffCache();
                 handleSessionExpired('Phiên đăng nhập hết hạn');
                 renderSidebarModules([]);
                 return;
@@ -278,46 +395,25 @@
 
             const payload = await response.json();
             if (!payload.success || !payload.data) {
+                clearStaffCache();
                 handleSessionExpired(payload.message || null);
                 renderSidebarModules([]);
                 return;
             }
 
             const ctx = payload.data;
-            const staff = ctx.staff || {};
-            const userName = staff.tenNhanVien || staff.tenDangNhap || 'Nhân viên';
-            const avatarFallback = userName.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase() || 'NV';
-            const roleLabel = formatRoleDisplay(ctx.roles, ctx.isDemo);
+            writeSessionCache(STAFF_RBAC_CACHE_KEY, JSON.stringify(ctx));
 
-            STAFF_INFO = {
-                id: staff.id || null,
-                maNhanVien: staff.maNhanVien || null,
-                tenDangNhap: staff.tenDangNhap || '',
-                tenNhanVien: userName,
-                loaiNhanVien: staff.loaiNhanVien || null,
-                avatar: staff.avatar || '',
-                vaiTro: 'nhanvien',
-                isDemo: Boolean(ctx.isDemo),
-                roles: Array.isArray(ctx.roles) ? ctx.roles : [],
-                permissions: Array.isArray(ctx.permissions) ? ctx.permissions : [],
-                modules: Array.isArray(ctx.modules) ? ctx.modules : [],
-            };
-
-            ['topUserName', 'sidebarUserName'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = userName;
-            });
-
-            ['topUserRole', 'sidebarUserRole'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = roleLabel;
-            });
-
-            renderStaffHeaderAvatars(staff.avatar, avatarFallback);
-            renderSidebarModules(STAFF_INFO.modules);
+            applyStaffVisualContext(ctx);
             const hasAccess = enforceCurrentPageAccess(ctx);
             if (hasAccess) {
                 renderDemoBanner(STAFF_INFO.isDemo);
+            }
+
+            if (document.readyState === 'loading') {
+                await new Promise((resolve) => {
+                    document.addEventListener('DOMContentLoaded', resolve, { once: true });
+                });
             }
 
             window.dispatchEvent(new CustomEvent('staff:rbac-ready', {
@@ -325,6 +421,7 @@
             }));
         } catch (error) {
             console.error('Error loading staff RBAC context:', error);
+            clearStaffCache();
             renderSidebarModules([]);
             handleSessionExpired('fetch_failed');
         }
@@ -336,6 +433,8 @@
         const mobileOverlay = document.getElementById('mobileOverlay');
 
         if (!menuToggle || !sidebar || !mobileOverlay) return;
+        if (menuToggle.dataset.bound === '1') return;
+        menuToggle.dataset.bound = '1';
 
         menuToggle.addEventListener('click', () => {
             sidebar.classList.toggle('active');
@@ -359,7 +458,8 @@
 
     function setupScrollEffects() {
         const scrollBtn = document.getElementById('scrollTopBtn');
-        if (!scrollBtn) return;
+        if (!scrollBtn || scrollBtn.dataset.bound === '1') return;
+        scrollBtn.dataset.bound = '1';
 
         window.addEventListener('scroll', () => {
             scrollBtn.style.display = window.scrollY > 300 ? 'flex' : 'none';
@@ -390,10 +490,14 @@
         if (!pageTitle) return;
 
         const { meta } = getCurrentRouteInfo();
-        pageTitle.innerHTML = `<i class="${escapeHtml(meta.icon)} me-2"></i>${escapeHtml(meta.title)}`;
+        const nextHtml = `<i class="${escapeHtml(meta.icon)} me-2"></i>${escapeHtml(meta.title)}`;
+        if (pageTitle.innerHTML !== nextHtml) {
+            pageTitle.innerHTML = nextHtml;
+        }
     }
 
     window.handleLogout = async function () {
+        clearStaffCache();
         try {
             const response = await fetch(`${API_BASE_AUTH}/logout.php`, {
                 method: 'POST',
@@ -416,7 +520,9 @@
         }
     };
 
-    if (document.readyState === 'loading') {
+    if (document.getElementById('sidebar-placeholder')) {
+        loadSidebar();
+    } else if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', loadSidebar);
     } else {
         loadSidebar();

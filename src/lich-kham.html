@@ -10,6 +10,9 @@
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-doctor-css" rel="stylesheet" href="assets/css/sidebar-doctor.css">
     <style>
         .summary-chips {
@@ -66,19 +69,19 @@
 
         .view-btn:hover,
         .view-btn.active {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
-            border-color: transparent;
-            transform: translateY(-2px);
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            border-color: var(--primary-blue);
+            transform: translateY(-1px);
         }
 
         .btn-leave {
-            border: 2px solid #f39c12;
-            background: white;
-            color: #f39c12;
+            border: 2px solid #D97706;
+            background: #FFFFFF;
+            color: #B45309;
             padding: 10px 25px;
             border-radius: 10px;
-            transition: all 0.3s;
+            transition: all 0.25s;
             font-weight: 600;
             cursor: pointer;
             flex: 1;
@@ -86,56 +89,64 @@
         }
 
         .btn-leave:hover {
-            background: #f39c12;
-            color: white;
-            transform: translateY(-2px);
+            background: #D97706;
+            color: #FFFFFF;
+            transform: translateY(-1px);
         }
 
-        .date-navigation {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
-            margin-bottom: 25px;
+        .table-header-actions {
             display: flex;
-            justify-content: center;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
             flex-wrap: wrap;
         }
 
-        .date-display {
-            font-size: 1.3rem;
-            font-weight: 700;
-            color: #4A90E2;
-            order: 3;
-            flex: 1 1 100%;
-            text-align: center;
+        .inline-date-stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--light-bg, #F7F9FC);
+            border: 1px solid var(--border-color, #E1E8ED);
+            border-radius: 10px;
+            padding: 4px 8px;
+            flex-wrap: wrap;
         }
 
-        .nav-date-btn {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 10px;
+        .inline-date-btn {
+            border: 1px solid var(--border-color, #E1E8ED);
+            background: #FFFFFF;
+            color: var(--text-primary, #2C3E50);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.84rem;
             font-weight: 600;
-            transition: all 0.3s;
             cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             white-space: nowrap;
         }
 
-        .nav-date-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+        .inline-date-btn:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+            background: var(--primary-blue-light);
         }
 
-        .nav-today-btn {
-            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        .inline-date-today {
+            background: var(--primary-blue-light);
+            color: var(--primary-blue-dark);
+            border-color: #BFDBFE;
         }
 
-        .nav-today-btn:hover {
-            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        .inline-date-label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-primary, #2C3E50);
+            padding: 0 6px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         .section-card {
@@ -236,8 +247,9 @@
         }
 
         .custom-table thead {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: #F1F5F9;
+            color: #475569;
+            border-bottom: 2px solid var(--border-color);
         }
 
         .custom-table thead th {
@@ -266,14 +278,15 @@
         }
 
         .time-badge {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             padding: 6px 12px;
             border-radius: 6px;
             font-weight: 700;
             font-size: 0.9rem;
             display: inline-block;
             white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         .patient-name {
@@ -399,8 +412,8 @@
         }
 
         .calendar-day.calendar-header {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue-dark);
+            color: #FFFFFF;
             font-weight: 700;
             border: none;
             cursor: default;
@@ -409,8 +422,8 @@
         }
 
         .calendar-day.today {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             border-color: transparent;
         }
 
@@ -472,8 +485,8 @@
         }
 
         .modal-header {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             border-radius: 15px 15px 0 0;
         }
 
@@ -644,8 +657,8 @@
         }
 
         .schedule-day.is-sunday {
-            background: linear-gradient(180deg, #fffaf2 0%, #fff 100%);
-            border-color: #fde68a;
+            background: #FFFBEB;
+            border-color: #FDE68A;
         }
 
         .schedule-day.is-empty {
@@ -768,18 +781,14 @@
                 padding: 15px;
             }
 
-            .date-navigation {
-                padding: 15px;
+            .table-header-actions {
+                width: 100%;
+                justify-content: space-between;
             }
 
-            .date-display {
-                font-size: 1.1rem;
-                order: 0;
-            }
-
-            .nav-date-btn {
-                padding: 8px 15px;
-                font-size: 0.9rem;
+            .inline-date-stepper {
+                flex: 1 1 auto;
+                justify-content: space-between;
             }
 
             .view-toggle {
@@ -894,26 +903,23 @@
             </button>
         </div>
 
-        <div class="date-navigation">
-            <button class="nav-date-btn" onclick="changeDate(-1)">
-                <i class="fas fa-chevron-left"></i> Hôm qua
-            </button>
-            <button class="nav-date-btn nav-today-btn" onclick="goToToday()">
-                <i class="fas fa-calendar-day"></i> Hôm nay
-            </button>
-            <div class="date-display">
-                <i class="fas fa-calendar"></i> <span id="currentDate">Loading...</span>
-            </div>
-            <button class="nav-date-btn" onclick="changeDate(1)">
-                Ngày mai <i class="fas fa-chevron-right"></i>
-            </button>
-        </div>
-
         <div id="listView" class="section-card">
             <div class="card-header table-header">
-                <h5><i class="fas fa-list-alt me-2"></i>Danh sách lịch khám <span class="badge bg-primary"
+                <h5><i class="fas fa-list-alt me-2"></i>Danh sách lịch khám <span class="badge bg-primary tabular-nums"
                         id="totalDisplay">0</span></h5>
                 <div class="table-header-actions">
+                    <div class="inline-date-stepper" role="group" aria-label="Điều hướng ngày khám">
+                        <button type="button" class="inline-date-btn" onclick="changeDate(-1)" aria-label="Ngày trước">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="inline-date-btn inline-date-today" onclick="goToToday()">
+                            Hôm nay
+                        </button>
+                        <span class="inline-date-label" id="currentDate">Đang tải...</span>
+                        <button type="button" class="inline-date-btn" onclick="changeDate(1)" aria-label="Ngày sau">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
                     <button class="sort-toggle-btn" id="sortToggleBtn" type="button" onclick="toggleSortOrder()" aria-label="Đổi thứ tự thời gian">
                         <i id="sortToggleIcon" class="fas fa-sort-amount-down"></i>
                     </button>
@@ -1792,12 +1798,8 @@
 
         function animateNumber(elementId, targetNumber) {
             const element = document.getElementById(elementId);
-            let currentNumber = 0; const increment = targetNumber / 50; const stepTime = 1000 / 50;
-            const timer = setInterval(() => {
-                currentNumber += increment;
-                if (currentNumber >= targetNumber) { element.textContent = targetNumber; clearInterval(timer); }
-                else { element.textContent = Math.floor(currentNumber); }
-            }, stepTime);
+            if (!element) return;
+            element.textContent = Number(targetNumber || 0).toLocaleString('vi-VN');
         }
 
         function showLoading(show) {

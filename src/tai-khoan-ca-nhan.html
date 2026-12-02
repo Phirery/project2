@@ -1156,6 +1156,11 @@
             }
 
             if (avatarUpdated || infoUpdated) {
+                try {
+                    sessionStorage.removeItem('eden_staff_rbac_v1');
+                    sessionStorage.removeItem('eden_doctor_profile_v1');
+                    sessionStorage.removeItem('eden_admin_profile_v1');
+                } catch (e) {}
                 await loadProfile();
                 cancelEdit();
             }

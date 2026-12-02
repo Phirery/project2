@@ -163,21 +163,7 @@ function showAlert(type, message) {
 function animateNumber(elementId, targetNumber) {
     const element = document.getElementById(elementId);
     if (!element) return;
-
-    let currentNumber = 0;
-    const increment = targetNumber / 50;
-    const duration = 1000;
-    const stepTime = duration / 50;
-
-    const timer = setInterval(() => {
-        currentNumber += increment;
-        if (currentNumber >= targetNumber) {
-            element.textContent = targetNumber.toLocaleString('vi-VN');
-            clearInterval(timer);
-        } else {
-            element.textContent = Math.floor(currentNumber).toLocaleString('vi-VN');
-        }
-    }, stepTime);
+    element.textContent = Number(targetNumber || 0).toLocaleString('vi-VN');
 }
 
 function handleSessionExpired(msg) {

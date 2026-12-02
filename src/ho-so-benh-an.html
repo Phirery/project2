@@ -10,6 +10,9 @@
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-doctor-css" rel="stylesheet" href="assets/css/sidebar-doctor.css">
     <style>
         .summary-chips {
@@ -139,8 +142,9 @@
         }
 
         .custom-table thead {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: #F1F5F9;
+            color: #475569;
+            border-bottom: 2px solid var(--border-color);
         }
 
         .custom-table thead th {
@@ -185,14 +189,15 @@
         }
 
         .time-badge {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             padding: 6px 12px;
             border-radius: 6px;
             font-weight: 700;
             font-size: 0.9rem;
             display: inline-block;
             white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         .status-badge {
@@ -325,9 +330,32 @@
         }
 
         .modal-header {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             border-radius: 15px 15px 0 0;
+        }
+
+        .compact-patient-bar {
+            background: var(--light-bg, #F7F9FC);
+            border: 1px solid var(--border-color, #E1E8ED);
+            border-left: 4px solid var(--primary-blue, #4A90E2);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 18px;
+            font-size: 0.9rem;
+            color: var(--text-primary, #2C3E50);
+        }
+
+        .compact-patient-bar .patient-meta-items {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 16px;
         }
 
         .info-group {
@@ -464,7 +492,8 @@
             align-items: center;
             gap: 12px;
             flex-wrap: wrap;
-            background: linear-gradient(135deg, rgba(74, 144, 226, 0.08), rgba(82, 196, 26, 0.08));
+            background: var(--light-bg, #F7F9FC);
+            border: 1px solid var(--border-color, #E1E8ED);
             border-radius: 12px;
             padding: 12px 15px;
             margin-top: 15px;
@@ -771,13 +800,16 @@
 
     <!-- Modal xem chi tiết -->
     <div class="modal fade" id="recordModal" tabindex="-1">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="modalTitle">Chi tiết hồ sơ bệnh án</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
             </div>
         </div>
     </div>
@@ -824,73 +856,92 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div id="editPatientInfo" class="alert alert-info mb-3"></div>
-                    <div id="editNursingScreeningBox" class="mb-3"></div>
+                    <div id="editPatientInfo" class="compact-patient-bar"></div>
                     <form id="editForm">
                         <input type="hidden" id="editMaHoSo">
-                        <div class="mb-3"><label class="form-label">Chẩn đoán <span
-                                    class="text-danger">*</span></label><textarea class="form-control"
-                                id="editDiagnosis" rows="3" placeholder="Nhập chẩn đoán..." required></textarea></div>
-                        <div class="mb-3"><label class="form-label">Điều trị <span
-                                    class="text-danger">*</span></label><textarea class="form-control"
-                                id="editTreatment" rows="3" placeholder="Nhập phương pháp điều trị..."
-                                required></textarea></div>
-                        <div class="mb-3"><label class="form-label">Ghi chú</label><textarea class="form-control"
-                                id="editNotes" rows="2" placeholder="Ghi chú thêm (nếu có)..."></textarea></div>
 
-                        <div class="prescription-section">
-                            <div class="prescription-title">
-                                <h6><i class="fas fa-microscope me-2 text-primary"></i>Chỉ định cận lâm sàng</h6>
-                                <span class="badge bg-primary-subtle text-primary" id="selectedOrdersBadge">0 chỉ định</span>
-                            </div>
-                            <div id="editClinicalOrdersBox"></div>
-                        </div>
+                        <ul class="nav nav-tabs modal-tabs" id="editRecordTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="edit-tab-clinical" data-bs-toggle="tab" data-bs-target="#edit-pane-clinical" type="button" role="tab" aria-controls="edit-pane-clinical" aria-selected="true">
+                                    <i class="fas fa-stethoscope"></i>Khám lâm sàng
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="edit-tab-cls" data-bs-toggle="tab" data-bs-target="#edit-pane-cls" type="button" role="tab" aria-controls="edit-pane-cls" aria-selected="false">
+                                    <i class="fas fa-microscope"></i>Cận lâm sàng
+                                    <span class="badge bg-primary-subtle text-primary" id="selectedOrdersBadge">0 chỉ định</span>
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="edit-tab-rx" data-bs-toggle="tab" data-bs-target="#edit-pane-rx" type="button" role="tab" aria-controls="edit-pane-rx" aria-selected="false">
+                                    <i class="fas fa-capsules"></i>Toa thuốc
+                                    <span class="badge bg-primary-subtle text-primary" id="selectedMedicineBadge">0 thuốc</span>
+                                </button>
+                            </li>
+                        </ul>
 
-                        <div class="prescription-section">
-                            <div class="prescription-title">
-                                <h6><i class="fas fa-capsules me-2 text-primary"></i>Toa thuốc</h6>
-                                <span class="badge bg-primary-subtle text-primary" id="selectedMedicineBadge">0 thuốc</span>
-                            </div>
-
-                            <div class="mb-3 medicine-search-wrapper">
-                                <label class="form-label">Tìm thuốc theo thời gian thực</label>
-                                <input type="text" class="form-control" id="medicineSearchInput"
-                                    placeholder="Gõ tên thuốc hoặc nhóm thuốc..." autocomplete="off">
-                                <div class="medicine-autocomplete" id="medicineAutocompleteBox"></div>
-                                <div class="prescription-note">
-                                    Gõ vài ký tự để hệ thống gợi ý thuốc có chứa cụm từ đó, sau đó chọn để thêm vào toa.
+                        <div class="tab-content pt-1">
+                            <div class="tab-pane fade show active" id="edit-pane-clinical" role="tabpanel" aria-labelledby="edit-tab-clinical">
+                                <div id="editNursingScreeningBox" class="mb-3"></div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="editDiagnosis">Chẩn đoán <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="editDiagnosis" rows="3" placeholder="Nhập chẩn đoán..." required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="editTreatment">Điều trị <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="editTreatment" rows="3" placeholder="Nhập phương pháp điều trị..." required></textarea>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label" for="editNotes">Ghi chú</label>
+                                    <textarea class="form-control" id="editNotes" rows="2" placeholder="Ghi chú thêm (nếu có)..."></textarea>
                                 </div>
                             </div>
 
-                            <div class="alert alert-light border mb-0" id="selectedMedicineEmpty">
-                                Chưa có thuốc nào được chọn.
+                            <div class="tab-pane fade" id="edit-pane-cls" role="tabpanel" aria-labelledby="edit-tab-cls">
+                                <div id="editClinicalOrdersBox"></div>
                             </div>
 
-                            <div class="prescription-table-wrapper mt-3" id="selectedMedicineWrapper" style="display:none;">
-                                <div class="table-responsive">
-                                    <table class="table align-middle">
-                                        <thead>
-                                            <tr>
-                                                <th>Thuốc</th>
-                                                <th style="width: 110px;">Số lượng</th>
-                                                <th>Liều dùng</th>
-                                                <th style="width: 80px;">Xóa</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="selectedMedicineBody"></tbody>
-                                    </table>
+                            <div class="tab-pane fade" id="edit-pane-rx" role="tabpanel" aria-labelledby="edit-tab-rx" style="padding-bottom: 12px;">
+                                <div class="mb-3 medicine-search-wrapper">
+                                    <label class="form-label" for="medicineSearchInput">Tìm thuốc theo thời gian thực</label>
+                                    <input type="text" class="form-control" id="medicineSearchInput"
+                                        placeholder="Gõ tên thuốc hoặc nhóm thuốc..." autocomplete="off">
+                                    <div class="medicine-autocomplete" id="medicineAutocompleteBox"></div>
+                                    <div class="prescription-note">
+                                        Gõ vài ký tự để hệ thống gợi ý thuốc có chứa cụm từ đó, sau đó chọn để thêm vào toa.
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="prescription-summary">
-                                <div><strong>Số loại thuốc:</strong> <span id="selectedMedicineCount">0</span></div>
-                                <div><strong>Tạm tính:</strong> <span id="prescriptionTotal">0 đ</span></div>
-                            </div>
+                                <div class="alert alert-light border mb-0" id="selectedMedicineEmpty">
+                                    Chưa có thuốc nào được chọn.
+                                </div>
 
-                            <div class="mt-3">
-                                <label class="form-label">Lời dặn bác sĩ</label>
-                                <textarea class="form-control" id="doctorAdvice" rows="2"
-                                    placeholder="Ví dụ: Uống thuốc sau ăn, tái khám sau 5 ngày..."></textarea>
+                                <div class="prescription-table-wrapper mt-3" id="selectedMedicineWrapper" style="display:none;">
+                                    <div class="table-responsive my-0">
+                                        <table class="table align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>Thuốc</th>
+                                                    <th style="width: 110px;">Số lượng</th>
+                                                    <th>Liều dùng</th>
+                                                    <th style="width: 80px;">Xóa</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="selectedMedicineBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div class="prescription-summary">
+                                    <div><strong>Số loại thuốc:</strong> <span id="selectedMedicineCount">0</span></div>
+                                    <div><strong>Tạm tính:</strong> <span id="prescriptionTotal" class="tabular-nums">0 đ</span></div>
+                                </div>
+
+                                <div class="mt-3">
+                                    <label class="form-label" for="doctorAdvice">Lời dặn bác sĩ</label>
+                                    <textarea class="form-control" id="doctorAdvice" rows="2"
+                                        placeholder="Ví dụ: Uống thuốc sau ăn, tái khám sau 5 ngày..."></textarea>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -1483,22 +1534,62 @@
                 const data = await response.json();
                 if (data.success) {
                     const r = data.data;
+                    const clsCount = Array.isArray(r.chiDinhCanLamSang) ? r.chiDinhCanLamSang.length : 0;
+                    const rxCount = Array.isArray(r.toaThuoc?.items) ? r.toaThuoc.items.length : 0;
+
                     document.getElementById('modalTitle').textContent = `Hồ sơ bệnh án - ${r.maHoSo}`;
                     document.getElementById('modalBody').innerHTML = `
-                        <div class="row">
-                            <div class="col-md-6"><div class="info-group"><label><i class="fas fa-user me-2"></i>Bệnh nhân</label><p>${r.tenBenhNhan}</p></div></div>
-                            <div class="col-md-3"><div class="info-group"><label><i class="fas fa-venus-mars me-2"></i>Giới tính</label><p>${r.gioiTinh}</p></div></div>
-                            <div class="col-md-3"><div class="info-group"><label><i class="fas fa-birthday-cake me-2"></i>Tuổi</label><p>${calculateAge(r.ngaySinh)} tuổi</p></div></div>
-                            <div class="col-md-6"><div class="info-group"><label><i class="fas fa-calendar-check me-2"></i>Lịch khám</label><p>${r.ngayKham ? formatDate(r.ngayKham) + ' - ' + r.tenCa : 'Không có thông tin'}</p></div></div>
-                            <div class="col-md-6"><div class="info-group"><label><i class="fas fa-clock me-2"></i>Ngày tạo</label><p>${formatDateTime(r.ngayTao)}</p></div></div>
-                            ${r.ngayHoanThanh ? `<div class="col-md-6"><div class="info-group"><label><i class="fas fa-check-circle me-2"></i>Ngày hoàn thành</label><p>${formatDateTime(r.ngayHoanThanh)}</p></div></div>` : ''}
-                            <div class="col-md-6"><div class="info-group"><label><i class="fas fa-info-circle me-2"></i>Trạng thái</label><p><span class="status-badge ${r.trangThai === 'Đã hoàn thành' ? 'status-completed' : 'status-pending'}">${r.trangThai}</span></p></div></div>
-                            ${renderNursingScreeningSection(r.sangLocDieuDuong)}
-                            <div class="col-12"><div class="info-group"><label><i class="fas fa-stethoscope me-2"></i>Chẩn đoán</label><p>${r.chanDoan || 'Chưa có thông tin'}</p></div></div>
-                            <div class="col-12"><div class="info-group"><label><i class="fas fa-pills me-2"></i>Điều trị</label><p>${r.dieuTri || 'Chưa có thông tin'}</p></div></div>
-                            ${r.ghiChu ? `<div class="col-12"><div class="info-group"><label><i class="fas fa-comment-medical me-2"></i>Ghi chú</label><p>${r.ghiChu}</p></div></div>` : ''}
-                            ${window.DoctorClinicalOrders ? window.DoctorClinicalOrders.renderReadOnlyOrders(r.chiDinhCanLamSang) : ''}
-                            ${renderPrescriptionPreview(r.toaThuoc)}
+                        <div class="compact-patient-bar">
+                            <div class="patient-meta-items">
+                                <span><i class="fas fa-user text-primary me-1"></i><strong>${escapeHtml(r.tenBenhNhan)}</strong> (${escapeHtml(r.gioiTinh)}, ${calculateAge(r.ngaySinh)} tuổi)</span>
+                                <span class="tabular-nums"><i class="fas fa-calendar-check text-primary me-1"></i>${r.ngayKham ? formatDate(r.ngayKham) + ' - ' + escapeHtml(r.tenCa) : 'Không có thông tin'}</span>
+                                <span class="tabular-nums"><i class="fas fa-clock text-primary me-1"></i>Tạo: ${formatDateTime(r.ngayTao)}</span>
+                                ${r.ngayHoanThanh ? `<span class="tabular-nums"><i class="fas fa-check-circle text-success me-1"></i>Hoàn thành: ${formatDateTime(r.ngayHoanThanh)}</span>` : ''}
+                            </div>
+                            <span class="status-badge ${r.trangThai === 'Đã hoàn thành' ? 'status-completed' : 'status-pending'}">${escapeHtml(r.trangThai)}</span>
+                        </div>
+
+                        <ul class="nav nav-tabs modal-tabs" id="viewRecordTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="view-tab-clinical" data-bs-toggle="tab" data-bs-target="#view-pane-clinical" type="button" role="tab" aria-controls="view-pane-clinical" aria-selected="true">
+                                    <i class="fas fa-stethoscope"></i>Thông tin khám &amp; Sàng lọc
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="view-tab-cls" data-bs-toggle="tab" data-bs-target="#view-pane-cls" type="button" role="tab" aria-controls="view-pane-cls" aria-selected="false">
+                                    <i class="fas fa-microscope"></i>Cận lâm sàng
+                                    <span class="badge bg-primary-subtle text-primary">${clsCount}</span>
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="view-tab-rx" data-bs-toggle="tab" data-bs-target="#view-pane-rx" type="button" role="tab" aria-controls="view-pane-rx" aria-selected="false">
+                                    <i class="fas fa-capsules"></i>Toa thuốc
+                                    <span class="badge bg-primary-subtle text-primary">${rxCount}</span>
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content pt-1">
+                            <div class="tab-pane fade show active" id="view-pane-clinical" role="tabpanel" aria-labelledby="view-tab-clinical">
+                                <div class="row">
+                                    ${renderNursingScreeningSection(r.sangLocDieuDuong)}
+                                    <div class="col-12 mt-2"><div class="info-group"><label><i class="fas fa-stethoscope me-2"></i>Chẩn đoán</label><p>${escapeHtml(r.chanDoan || 'Chưa có thông tin')}</p></div></div>
+                                    <div class="col-12"><div class="info-group"><label><i class="fas fa-notes-medical me-2"></i>Điều trị</label><p>${escapeHtml(r.dieuTri || 'Chưa có thông tin')}</p></div></div>
+                                    ${r.ghiChu ? `<div class="col-12"><div class="info-group"><label><i class="fas fa-comment-medical me-2"></i>Ghi chú</label><p>${escapeHtml(r.ghiChu)}</p></div></div>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="view-pane-cls" role="tabpanel" aria-labelledby="view-tab-cls">
+                                <div class="row">
+                                    ${window.DoctorClinicalOrders ? window.DoctorClinicalOrders.renderReadOnlyOrders(r.chiDinhCanLamSang) : ''}
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="view-pane-rx" role="tabpanel" aria-labelledby="view-tab-rx">
+                                <div class="row">
+                                    ${renderPrescriptionPreview(r.toaThuoc)}
+                                </div>
+                            </div>
                         </div>
                     `;
                     new bootstrap.Modal(document.getElementById('recordModal')).show();
@@ -1527,7 +1618,14 @@
                 document.getElementById('editDiagnosis').value = detail.chanDoan || '';
                 document.getElementById('editTreatment').value = detail.dieuTri || '';
                 document.getElementById('editNotes').value = detail.ghiChu || '';
-                document.getElementById('editPatientInfo').innerHTML = `<strong><i class="fas fa-info-circle me-2"></i>Thông tin bệnh nhân:</strong><br><strong>Tên:</strong> ${detail.tenBenhNhan}<br><strong>Giới tính:</strong> ${detail.gioiTinh} - <strong>Tuổi:</strong> ${calculateAge(detail.ngaySinh)}<br><strong>Lịch khám:</strong> ${formatDate(detail.ngayKham)} - ${detail.tenCa}<br><strong>Trạng thái hồ sơ:</strong> ${detail.trangThaiQuyTrinh || detail.trangThai || 'Chưa hoàn thành'} <span class="text-muted">• Bạn có thể lưu nháp nhiều lần trước khi hoàn tất.</span>`;
+                document.getElementById('editPatientInfo').innerHTML = `
+                    <div class="patient-meta-items">
+                        <span><i class="fas fa-user text-primary me-1"></i><strong>${escapeHtml(detail.tenBenhNhan)}</strong> (${escapeHtml(detail.gioiTinh)}, ${calculateAge(detail.ngaySinh)} tuổi)</span>
+                        <span class="tabular-nums"><i class="fas fa-calendar-alt text-primary me-1"></i>${formatDate(detail.ngayKham)} - ${escapeHtml(detail.tenCa)}</span>
+                        <span><i class="fas fa-info-circle text-primary me-1"></i>${escapeHtml(detail.trangThaiQuyTrinh || detail.trangThai || 'Chưa hoàn thành')}</span>
+                    </div>
+                    <small class="text-muted">Có thể lưu nháp nhiều lần trước khi hoàn tất.</small>
+                `;
                 document.getElementById('editNursingScreeningBox').innerHTML = `<div class="row">${renderNursingScreeningSection(detail.sangLocDieuDuong)}</div>`;
                 if (window.DoctorClinicalOrders) {
                     window.DoctorClinicalOrders.initForEditModal(detail, {
@@ -1537,6 +1635,10 @@
                     });
                 }
                 hydratePrescriptionEditor(detail.toaThuoc);
+                const firstTabBtn = document.getElementById('edit-tab-clinical');
+                if (firstTabBtn && window.bootstrap?.Tab) {
+                    bootstrap.Tab.getOrCreateInstance(firstTabBtn).show();
+                }
                 new bootstrap.Modal(document.getElementById('editModal')).show();
             } catch (error) {
                 console.error('Error loading record detail for edit:', error);
@@ -1565,6 +1667,12 @@
             }));
 
             if (action === 'complete' && (!chanDoan || !dieuTri)) {
+                const clinicalTabBtn = document.getElementById('edit-tab-clinical');
+                if (clinicalTabBtn && window.bootstrap?.Tab) {
+                    bootstrap.Tab.getOrCreateInstance(clinicalTabBtn).show();
+                }
+                const targetInput = document.getElementById(!chanDoan ? 'editDiagnosis' : 'editTreatment');
+                setTimeout(() => targetInput?.focus(), 120);
                 showAlert('error', 'Vui lòng nhập đầy đủ thông tin bắt buộc trước khi hoàn thành hồ sơ!');
                 return;
             }
@@ -1699,7 +1807,7 @@
         function formatDate(dateStr) { if (!dateStr) return 'N/A'; const d = new Date(dateStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; }
         function formatDateTime(dateStr) { if (!dateStr) return 'N/A'; const d = new Date(dateStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
         function truncate(str, length) { if (!str) return 'N/A'; return str.length > length ? str.substring(0, length) + '...' : str; }
-        function animateNumber(elementId, targetNumber) { const el = document.getElementById(elementId); if (!el) return; let cur = 0; const inc = targetNumber / 50; const timer = setInterval(() => { cur += inc; if (cur >= targetNumber) { el.textContent = targetNumber; clearInterval(timer); } else { el.textContent = Math.floor(cur); } }, 20); }
+        function animateNumber(elementId, targetNumber) { const el = document.getElementById(elementId); if (!el) return; el.textContent = Number(targetNumber || 0).toLocaleString('vi-VN'); }
         function showLoading(id, show) { const el = document.getElementById(id); if (el) el.style.display = show ? 'block' : 'none'; }
         function showError(containerId, message, colspan) { const c = document.getElementById(containerId); if (c) c.innerHTML = `<tr><td colspan="${colspan}" class="text-center py-5"><div class="empty-state"><i class="fas fa-exclamation-circle"></i><p class="text-danger">${message}</p></div></td></tr>`; }
         function showEmptyState(containerId, message, colspan) { const c = document.getElementById(containerId); if (c) c.innerHTML = `<tr><td colspan="${colspan}" class="text-center py-5"><div class="empty-state"><i class="fas fa-folder-open"></i><p>${message}</p></div></td></tr>`; }

@@ -1666,18 +1666,7 @@
 
             const safeTarget = Number.isFinite(target) && target > 0 ? target : 0;
             const roundedTarget = Math.ceil(safeTarget / roundTo) * roundTo;
-            let current = 0;
-            const increment = Math.max(1, Math.ceil(roundedTarget / 40));
-
-            const timer = setInterval(() => {
-                current += increment;
-                if (current >= roundedTarget) {
-                    element.textContent = roundedTarget.toLocaleString('vi-VN') + '+';
-                    clearInterval(timer);
-                } else {
-                    element.textContent = current.toLocaleString('vi-VN') + '+';
-                }
-            }, 1500 / 40);
+            element.textContent = roundedTarget.toLocaleString('vi-VN') + '+';
         }
 
         function initBookingFaqFilter() {

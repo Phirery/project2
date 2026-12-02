@@ -738,48 +738,25 @@
         setupTeamCardEffect();
     });
 
-    // Hàm hiệu ứng số nhảy (Counter)
+    // Hiển thị ngay số liệu thống kê (không chạy tăng dần)
     function initCounterAnimation() {
-        const statsObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const stats = [
-                        { target: 5, suffix: '+' },   // Kinh nghiệm
-                        { target: 50, suffix: '+' },  // Bác sĩ
-                        { target: 20, suffix: 'K+' }  // Bệnh nhân (Sửa lại target tùy ý)
-                    ];
-                    
-                    const numberElements = entry.target.querySelectorAll('.stat-number');
-                    numberElements.forEach((el, index) => {
-                        if (stats[index]) {
-                            animateNumber(el, stats[index].target, stats[index].suffix);
-                        }
-                    });
-                    statsObserver.disconnect();
-                }
-            });
-        }, { threshold: 0.5 });
+        const stats = [
+            { target: 5, suffix: '+' },   // Kinh nghiệm
+            { target: 50, suffix: '+' },  // Bác sĩ
+            { target: 20, suffix: 'K+' }  // Bệnh nhân
+        ];
 
-        const heroStats = document.querySelector('.hero-stats');
-        if (heroStats) statsObserver.observe(heroStats);
+        const numberElements = document.querySelectorAll('.hero-stats .stat-number');
+        numberElements.forEach((el, index) => {
+            if (stats[index]) {
+                animateNumber(el, stats[index].target, stats[index].suffix);
+            }
+        });
     }
 
     function animateNumber(element, target, suffix) {
-        let current = 0;
-        const duration = 2000; // 2 giây
-        const stepTime = 20;
-        const steps = duration / stepTime;
-        const increment = target / steps;
-
-        const timer = setInterval(() => {
-            current += increment;
-            if (current >= target) {
-                element.textContent = target + suffix;
-                clearInterval(timer);
-            } else {
-                element.textContent = Math.ceil(current) + suffix;
-            }
-        }, stepTime);
+        if (!element) return;
+        element.textContent = target + suffix;
     }
 
     // Hàm hiệu ứng Parallax (Trôi hình ảnh)

@@ -1,6 +1,6 @@
 # MEMORY.md — Eden Health Persistent Agent Memory
 
-_Last updated: 2026-12-01 by Antigravity_
+_Last updated: 2026-12-02 by Antigravity_
 _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 
 ---
@@ -10,6 +10,7 @@ _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 - **Foundation & RBAC (Tasks 1–3):** Done. State machine contract (`src/includes/clinical-state-contract.php`), CLS catalog (`17` services), DB migrations (`001`–`005`), and 8-permission staff RBAC (`src/includes/staff-permission.php`) implemented.
 - **Clinical Loop (Tasks 4–7):** Done. Nurse screening (`dieu-duong.html`), doctor CLS ordering/cancellation (`doctor/create-order.php`, `cancel-order.php`), shared CLS workspace (`can-lam-sang.html`), doctor result review (`review-paraclinical-result.php`), and idempotent record completion (`doctor/update-record.php`).
 - **Pharmacy, Billing & Portal (Tasks 8–10):** Done. Prescribing decoupled from stock deduction; pharmacist dispensing (`phat-thuoc.html`), consolidated cashier billing (`thu-ngan.html`), patient portal approved-CLS filtering, operational report & audit logs (`admin/operational-report.php`).
+- **UI Consistency, Tabbed Layouts & Anti-Flicker Polish:** Done. Standardized `DESIGN.md` horizontal/vertical/modal tabs + no-count-up + anti-flicker rules; synced `Inter` font and flat `DESIGN.md` tokens across all Doctor, Staff, and Admin shells/pages; converted `ho-so-benh-an-ca-nhan.html`, `ho-so-benh-an.html` modals, `dashboard-admin.html`, `thong-ke.html`, and `quan-ly-lich-bieu.html` to tabs; moved `lich-kham.html` date navigation inline; eliminated sidebar/avatar flicker via `sessionStorage` sync mounting + DOM diffing; removed all count-up `setInterval` animations.
 - **QA / Manual Testing Readiness:** Prepared idempotent CLI test-fixture setup/reset script (`tools/setup-clinical-test-data.php`), seeded live local `datlichkham` with 3 dated test encounters + 1 low-stock test medicine (`[TEST_T1_T10]`), wrote end-to-end test checklist (`tasks/test-todo-tasks-1-10.md`), and fixed QA bugs `BUG-01` & `BUG-02` in `tasks/bugs.md`.
 - **Existing Core Modules:** Auth/OTP, patient booking + VNPAY sandbox, 1-time reschedule, doctor monthly schedule/leave presets, AI specialty triage (`AnythingLLM`), Brevo email notifications, and cron jobs.
 
@@ -18,10 +19,11 @@ _Rule: Every AI agent MUST update Sections 1, 2, and 7 before ending a session._
 ## 2. Next Up
 
 See `tasks/todo.md` and `tasks/test-todo-tasks-1-10.md` for full checklists. Remaining verification & polish items:
-1. Run through the manual QA checklist in `tasks/test-todo-tasks-1-10.md` (end-to-end Happy Path Ca #1 + RBAC/edge-case/idempotency Ca #2 & #3) with XAMPP Apache + MySQL running.
-2. Complete formal state-machine sign-off review with domain owner (`tasks/todo.md` Task 1).
-3. Verify `dieu-duong.html` mobile/desktop responsiveness and vital-sign validation UX (`tasks/todo.md` Task 4).
-4. Audit/move hardcoded fallback keys in `src/config/llm.php` and `src/includes/vnpay.php` to `.env`-only before any public repo push.
+1. Perform live browser visual/interactive smoke check across Patient, Doctor, Staff, and Admin portals (tabs, modal validation tab-switching, Chart.js resizing across tabs, and reload anti-flicker).
+2. Run through the manual QA checklist in `tasks/test-todo-tasks-1-10.md` (end-to-end Happy Path Ca #1 + RBAC/edge-case/idempotency Ca #2 & #3) with XAMPP Apache + MySQL running.
+3. Complete formal state-machine sign-off review with domain owner (`tasks/todo.md` Task 1).
+4. Verify `dieu-duong.html` mobile/desktop responsiveness and vital-sign validation UX (`tasks/todo.md` Task 4).
+5. Audit/move hardcoded fallback keys in `src/config/llm.php` and `src/includes/vnpay.php` to `.env`-only before any public repo push.
 
 ---
 
@@ -66,6 +68,7 @@ _(Names and locations only — NEVER store real secret values here)_
 
 ## 7. Session Changelog
 
+- **2026-12-02 (Antigravity):** Standardized UI across all roles per `DESIGN.md`: updated `DESIGN.md` with horizontal `.custom-tabs`, vertical `.vertical-tabs-shell`, modal `.modal-tabs`, anti-flicker shell, and no-count-up specs; converted `src/ho-so-benh-an-ca-nhan.html` to horizontal tabs + vertical sub-tabs + tabbed detail modal; synced `Inter` font & flat colors across all Doctor (`sidebar-doctor.css`, `dashboard-doctor.html`, `lich-kham.html`, `benh-nhan.html`, `ho-so-benh-an.html`, `thong-bao-bac-si.html`), Staff (`check-in.html`), and Admin (`sidebar-admin.css`, all 11 admin pages including deduplicating `quan-ly-lien-he.html`) views; integrated `lich-kham.html` date navigation inline; tabbed `#editModal` & `#recordModal` in `ho-so-benh-an.html`; tabbed `dashboard-admin.html`, `thong-ke.html`, and `quan-ly-lich-bieu.html`; implemented `sessionStorage` sync sidebar mount + DOM-diffed avatars across `sidebar-{nhanvien|doctor|admin}.js` (with cache invalidation in `login.html` & `tai-khoan-ca-nhan.html`); removed all count-up `animateNumber`/`initCounterAnimation` `setInterval` animations. Verified static audit across 27 HTML, 26 design, and 5 JS files.
 - **2026-12-01 (Antigravity):** Fixed `BUG-01` (sequential check-in `STT` + per-doctor `STT khám #<soThuTu>` badge in `src/dieu-duong.html` & `src/assets/js/dieu-duong.js`) and `BUG-02` (structured CLS result rendering for `fields`, `sections`, `checklist` with Vietnamese labels/units/reference ranges in `src/ho-so-benh-an-ca-nhan.html`, plus `mauKetQuaMacDinh` returned from `src/api/patient/get-medical-records.php` and `src/api/patient/get-record-detail.php`). Regenerated `API.md` and marked both bugs resolved in `tasks/bugs.md`.
 - **2026-12-01 (Antigravity):** Logged BUG-01 (duplicate per-doctor `soThuTu` display in `dieu-duong.html`) into `tasks/bugs.md`; diagnosed & cleanly repaired XAMPP MariaDB corruption (InnoDB future-LSN, corrupted `multi-master.info`, bad Space ID `0xFFFFFFFE` in `bacsi.ibd`) with 0 errors and all 39 `datlichkham` tables intact; added reusable safe recovery tool `tools/fix-xampp-mysql.ps1` + `tools/fix-xampp-mysql.bat`.
 - **2026-12-01 (Antigravity):** Reviewed commits `eb22e9b..26d8baf` (Tasks 1–10), created repeatable local CLI fixture seeder/cleaner (`tools/setup-clinical-test-data.php`), seeded `datlichkham` with 3 test encounters + 1 low-stock test medicine (`[TEST_T1_T10]`), and wrote detailed manual/API QA checklist (`tasks/test-todo-tasks-1-10.md`).

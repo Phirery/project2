@@ -10,6 +10,9 @@
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-doctor-css" rel="stylesheet" href="assets/css/sidebar-doctor.css">
     <style>
         .summary-chips {
@@ -139,8 +142,9 @@
         }
 
         .custom-table thead {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: #F1F5F9;
+            color: #475569;
+            border-bottom: 2px solid var(--border-color);
         }
 
         .custom-table thead th {
@@ -177,14 +181,15 @@
         }
 
         .time-badge {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             padding: 6px 12px;
             border-radius: 6px;
             font-weight: 700;
             font-size: 0.9rem;
             display: inline-block;
             white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         .patient-name {
@@ -301,8 +306,8 @@
         }
 
         .modal-header {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             border-radius: 15px 15px 0 0;
         }
 
@@ -863,20 +868,8 @@
 
         function animateNumber(elementId, targetNumber) {
             const element = document.getElementById(elementId);
-            let currentNumber = 0;
-            const increment = targetNumber / 50;
-            const duration = 1000;
-            const stepTime = duration / 50;
-
-            const timer = setInterval(() => {
-                currentNumber += increment;
-                if (currentNumber >= targetNumber) {
-                    element.textContent = targetNumber;
-                    clearInterval(timer);
-                } else {
-                    element.textContent = Math.floor(currentNumber);
-                }
-            }, stepTime);
+            if (!element) return;
+            element.textContent = Number(targetNumber || 0).toLocaleString('vi-VN');
         }
 
         function showLoading(show) {
