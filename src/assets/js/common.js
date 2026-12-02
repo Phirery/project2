@@ -398,7 +398,12 @@ async function logout() {
         const data = await response.json();
         if (data.success) {
             localStorage.clear();
-            window.location.reload();
+            showAlert('success', 'Đăng xuất thành công!');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 800);
+        } else {
+            showAlert('error', 'Không thể đăng xuất. Vui lòng thử lại.');
         }
     } catch (error) {
         console.error('Logout error:', error);
