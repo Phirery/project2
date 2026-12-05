@@ -298,6 +298,17 @@
                             <span class="badge bg-primary ms-1 tabular-nums" id="packagesCountBadge">0</span>
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="schedule-tab-cancel-requests" data-bs-toggle="tab" data-bs-target="#schedule-pane-cancel-requests" type="button" role="tab" aria-controls="schedule-pane-cancel-requests" aria-selected="false">
+                            <i class="fas fa-user-check"></i>Duyệt hủy ca
+                            <span class="badge bg-warning text-dark ms-1 tabular-nums" id="pendingCancelBadge">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="schedule-tab-doctor-schedules" data-bs-toggle="tab" data-bs-target="#schedule-pane-doctor-schedules" type="button" role="tab" aria-controls="schedule-pane-doctor-schedules" aria-selected="false">
+                            <i class="fas fa-calendar-alt"></i>Lịch bác sĩ theo tháng
+                        </button>
+                    </li>
                 </ul>
 
                 <div class="tab-content schedule-tab-content">
@@ -390,6 +401,80 @@
                                     </thead>
                                     <tbody id="packageTableBody">
                                         <tr><td colspan="5" class="text-center text-muted py-4">Đang tải danh sách gói khám...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Duyệt hủy ca -->
+                    <div class="tab-pane fade" id="schedule-pane-cancel-requests" role="tabpanel" aria-labelledby="schedule-tab-cancel-requests">
+                        <div class="table-section" style="border:none; padding:0;">
+                            <div class="table-header">
+                                <div>
+                                    <h5><i class="fas fa-user-check me-2 text-primary"></i>Yêu Cầu Duyệt Hủy Ca Có Lịch Hẹn</h5>
+                                    <p>Các ca bác sĩ muốn hủy nhưng đã có bệnh nhân đặt lịch sẽ chờ Quản trị viên xét duyệt trước khi hủy hẹn.</p>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <select class="form-select form-select-sm" id="cancelReqStatusFilter" style="width:auto;" onchange="loadShiftCancelRequests()">
+                                        <option value="Chờ duyệt">Chờ duyệt</option>
+                                        <option value="">Tất cả trạng thái</option>
+                                        <option value="Đã duyệt">Đã duyệt</option>
+                                        <option value="Từ chối">Từ chối</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadShiftCancelRequests()">
+                                        <i class="fas fa-sync-alt me-1"></i>Làm mới
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="custom-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Bác sĩ / Chuyên khoa</th>
+                                            <th>Ngày &amp; Ca</th>
+                                            <th>Lịch ảnh hưởng</th>
+                                            <th>Lý do</th>
+                                            <th>Trạng thái</th>
+                                            <th style="text-align:right;">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="shiftCancelRequestsBody">
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Đang tải danh sách yêu cầu hủy ca...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 5: Lịch bác sĩ theo tháng -->
+                    <div class="tab-pane fade" id="schedule-pane-doctor-schedules" role="tabpanel" aria-labelledby="schedule-tab-doctor-schedules">
+                        <div class="table-section" style="border:none; padding:0;">
+                            <div class="table-header">
+                                <div>
+                                    <h5><i class="fas fa-calendar-alt me-2 text-primary"></i>Tổng Hợp Lịch Làm Việc Bác Sĩ</h5>
+                                    <p>Theo dõi số ca làm, ca Chủ nhật đăng ký thêm và ca chờ duyệt hủy của từng bác sĩ trong tháng.</p>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <input type="month" class="form-control form-control-sm" id="doctorScheduleMonth" style="width:auto;" onchange="loadDoctorsMonthlySchedule()">
+                                    <input type="text" class="form-control form-control-sm" id="doctorScheduleSearch" placeholder="Tìm tên/mã bác sĩ..." style="width:210px;" oninput="debounceLoadDoctorSchedules()">
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="custom-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Bác sĩ</th>
+                                            <th>Khoa / Chuyên khoa</th>
+                                            <th class="text-center">Ngày có lịch</th>
+                                            <th class="text-center">Ca mở</th>
+                                            <th class="text-center">Ca Chủ nhật</th>
+                                            <th class="text-center">Ca nghỉ</th>
+                                            <th class="text-center">Chờ duyệt hủy</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="doctorsMonthlyScheduleBody">
+                                        <tr><td colspan="7" class="text-center text-muted py-4">Chọn tab để tải tổng hợp lịch bác sĩ...</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -498,8 +583,26 @@
                     renderTimeline(currentTimelineDays);
                 }
             });
+            document.getElementById('schedule-tab-cancel-requests')?.addEventListener('shown.bs.tab', () => {
+                loadShiftCancelRequests();
+            });
+            document.getElementById('schedule-tab-doctor-schedules')?.addEventListener('shown.bs.tab', () => {
+                loadDoctorsMonthlySchedule();
+            });
 
-            await Promise.all([loadScheduleConfig(), loadPackages()]);
+            const monthInput = document.getElementById('doctorScheduleMonth');
+            if (monthInput && !monthInput.value) {
+                const now = new Date();
+                monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            await Promise.all([loadScheduleConfig(), loadPackages(), loadShiftCancelRequests()]);
+
+            if (window.location.hash === '#shift-cancel') {
+                const tabBtn = document.getElementById('schedule-tab-cancel-requests');
+                if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+            }
+
             const pageContentEl = document.getElementById('page-content');
             if (pageContentEl) pageContentEl.style.display = 'block';
         });
@@ -1134,6 +1237,189 @@
         }
 
         document.addEventListener('mousemove', moveTLTooltip);
+
+        // ─── Shift Cancel Approval Tab ────────────────────────────────────────
+        function escapeHtmlSafe(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatDateVNSimple(ymd) {
+            if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd || '--';
+            const [y, m, d] = ymd.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        async function loadShiftCancelRequests() {
+            const tbody = document.getElementById('shiftCancelRequestsBody');
+            const badge = document.getElementById('pendingCancelBadge');
+            const status = document.getElementById('cancelReqStatusFilter')?.value ?? 'Chờ duyệt';
+
+            try {
+                const query = status ? `?trangThai=${encodeURIComponent(status)}` : '';
+                const res = await fetch(`${API_BASE_ADMIN}/get-shift-cancel-requests.php${query}`, { credentials: 'include' });
+                const result = await res.json();
+                if (!result.success) {
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHtmlSafe(result.message || 'Không thể tải dữ liệu')}</td></tr>`;
+                    return;
+                }
+
+                const requests = result.data?.requests || [];
+                const counts = result.data?.counts || {};
+                if (badge) {
+                    const pendingCount = status === '' ? (counts.pending || 0) : (status === 'Chờ duyệt' ? requests.length : null);
+                    if (pendingCount !== null) {
+                        badge.textContent = String(pendingCount);
+                    }
+                }
+
+                if (!tbody) return;
+                if (requests.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Không có yêu cầu hủy ca nào.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = requests.map(req => {
+                    const statusBadge = req.trangThai === 'Chờ duyệt'
+                        ? '<span class="badge" style="background:#FFF3CD;color:#856404;">Chờ duyệt</span>'
+                        : req.trangThai === 'Đã duyệt'
+                            ? '<span class="badge" style="background:#D1FAE5;color:#065F46;">Đã duyệt</span>'
+                            : '<span class="badge" style="background:#F8D7DA;color:#721C24;">Từ chối</span>';
+
+                    const bookedNum = req.trangThai === 'Chờ duyệt' ? req.currentBookedCount : req.soLichAnhHuong;
+                    const actionsHtml = req.trangThai === 'Chờ duyệt'
+                        ? `<div class="d-flex gap-1 justify-content-end">
+                                <button type="button" class="btn btn-sm btn-success" onclick="reviewShiftCancelRequest(${req.id}, 'approve')">
+                                    <i class="fas fa-check me-1"></i>Duyệt hủy
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="reviewShiftCancelRequest(${req.id}, 'reject')">
+                                    <i class="fas fa-times me-1"></i>Từ chối
+                                </button>
+                           </div>`
+                        : `<span class="text-muted small">${escapeHtmlSafe(req.ghiChuAdmin || req.tenNguoiDuyet || 'Đã xử lý')}</span>`;
+
+                    return `
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">${escapeHtmlSafe(req.tenBacSi)}</div>
+                                <div class="text-muted small">${escapeHtmlSafe(req.tenChuyenKhoa || req.maBacSi)}</div>
+                            </td>
+                            <td class="tabular-nums">
+                                <div class="fw-semibold">${formatDateVNSimple(req.ngayHuy)}</div>
+                                <div class="text-muted small">${escapeHtmlSafe(req.tenCa || `Ca ${req.maCa}`)} (${escapeHtmlSafe(req.gioBatDau || '')}–${escapeHtmlSafe(req.gioKetThuc || '')})</div>
+                            </td>
+                            <td class="tabular-nums">
+                                <span class="badge" style="background:#CFE2FF;color:#084298;">${bookedNum} lịch hẹn</span>
+                            </td>
+                            <td>
+                                <div>${escapeHtmlSafe(req.lyDo)}</div>
+                                <div class="text-muted small">${req.nguonYeuCau === 'nghi_dot_xuat' ? 'Xin nghỉ đột xuất' : 'Xếp lịch tháng'}</div>
+                            </td>
+                            <td>${statusBadge}</td>
+                            <td style="text-align:right;">${actionsHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Error loading shift cancel requests:', err);
+                if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Lỗi kết nối máy chủ.</td></tr>';
+            }
+        }
+
+        async function reviewShiftCancelRequest(requestId, action) {
+            const actionLabel = action === 'approve' ? 'DUYỆT hủy ca (và hủy toàn bộ lịch hẹn bệnh nhân trong ca này)' : 'TỪ CHỐI yêu cầu hủy ca';
+            const adminNote = prompt(`Xác nhận ${actionLabel}.\nNhập ghi chú quản trị (không bắt buộc):`, '');
+            if (adminNote === null) return;
+
+            try {
+                const res = await fetch(`${API_BASE_ADMIN}/review-shift-cancel-request.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ requestId, action, adminNote })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showAlert('success', result.message || 'Đã xử lý yêu cầu hủy ca!');
+                    await loadShiftCancelRequests();
+                } else {
+                    showAlert('error', result.message || 'Không thể xử lý yêu cầu');
+                }
+            } catch (err) {
+                console.error('Error reviewing shift cancel request:', err);
+                showAlert('error', 'Lỗi kết nối khi xử lý yêu cầu');
+            }
+        }
+
+        // ─── Doctors Monthly Schedule Overview Tab ────────────────────────────
+        let doctorScheduleDebounce = null;
+        function debounceLoadDoctorSchedules() {
+            clearTimeout(doctorScheduleDebounce);
+            doctorScheduleDebounce = setTimeout(loadDoctorsMonthlySchedule, 280);
+        }
+
+        async function loadDoctorsMonthlySchedule() {
+            const tbody = document.getElementById('doctorsMonthlyScheduleBody');
+            if (!tbody) return;
+            const month = document.getElementById('doctorScheduleMonth')?.value || '';
+            const search = document.getElementById('doctorScheduleSearch')?.value.trim() || '';
+
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Đang tải tổng hợp lịch bác sĩ...</td></tr>';
+
+            try {
+                const params = new URLSearchParams();
+                if (month) params.set('month', month);
+                if (search) params.set('search', search);
+                const res = await fetch(`${API_BASE_ADMIN}/get-doctors-monthly-schedule.php?${params.toString()}`, { credentials: 'include' });
+                const result = await res.json();
+
+                if (!result.success) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHtmlSafe(result.message || 'Không thể tải dữ liệu')}</td></tr>`;
+                    return;
+                }
+
+                const doctors = result.data?.doctors || [];
+                if (doctors.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy bác sĩ phù hợp.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = doctors.map(doc => {
+                    const s = doc.summary || {};
+                    const sundayBadge = (s.sundayWorkingCells || 0) > 0
+                        ? `<span class="badge" style="background:#CCFBF1;color:#0F766E;">${s.sundayWorkingCells} ca</span>`
+                        : '<span class="text-muted">0</span>';
+                    const pendingBadge = (s.pendingCancelCount || 0) > 0
+                        ? `<span class="badge" style="background:#FFF3CD;color:#856404;">${s.pendingCancelCount} ca</span>`
+                        : '<span class="text-muted">0</span>';
+
+                    return `
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">${escapeHtmlSafe(doc.tenBacSi)}</div>
+                                <div class="text-muted small tabular-nums">${escapeHtmlSafe(doc.maBacSi)}</div>
+                            </td>
+                            <td>
+                                <div>${escapeHtmlSafe(doc.tenChuyenKhoa || '--')}</div>
+                                <div class="text-muted small">${escapeHtmlSafe(doc.tenKhoa || '')}</div>
+                            </td>
+                            <td class="text-center tabular-nums fw-semibold">${s.workingDays ?? 0}</td>
+                            <td class="text-center tabular-nums"><span class="badge" style="background:#CFE2FF;color:#084298;">${s.workingCells ?? 0}</span></td>
+                            <td class="text-center tabular-nums">${sundayBadge}</td>
+                            <td class="text-center tabular-nums text-muted">${s.offCells ?? 0}</td>
+                            <td class="text-center tabular-nums">${pendingBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Error loading doctors monthly schedule:', err);
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Lỗi kết nối máy chủ.</td></tr>';
+            }
+        }
     </script>
 </body>
 </html>

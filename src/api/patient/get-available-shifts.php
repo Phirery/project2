@@ -16,38 +16,20 @@ if (empty($maBacSi) || empty($ngayKham)) {
 }
 
 try {
-    $isDefaultOffDay = isScheduleSunday($ngayKham);
-
-    $stmt = $conn->prepare("
-        SELECT 
-            c.maCa, 
-            c.tenCa, 
-            c.gioBatDau, 
-            c.gioKetThuc,
-            CASE 
-                WHEN EXISTS (
-                    SELECT 1 FROM ngaynghi n
-                    WHERE n.maBacSi = ?
-                    AND n.ngayNghi = ?
-                    AND (n.maCa = c.maCa OR n.maCa IS NULL)
-                ) THEN 0
-                ELSE 1
-            END as available
-        FROM calamviec c
-        ORDER BY c.gioBatDau
-    ");
-    $stmt->bind_param("ss", $maBacSi, $ngayKham);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    ensureScheduleManagementSchema($conn);
+    $shiftRows = getShiftRows($conn);
     
     $shifts = [];
-    while ($row = $result->fetch_assoc()) {
+    foreach ($shiftRows as $row) {
+        $maCa = (int)$row['maCa'];
+        $avail = getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, $maCa);
         $shifts[] = [
-            'maCa' => $row['maCa'],
+            'maCa' => $maCa,
             'tenCa' => $row['tenCa'],
             'gioBatDau' => $row['gioBatDau'],
             'gioKetThuc' => $row['gioKetThuc'],
-            'available' => !$isDefaultOffDay && (bool)$row['available']
+            'available' => $avail['working'],
+            'reason' => $avail['reason']
         ];
     }
     
@@ -55,8 +37,6 @@ try {
         'success' => true,
         'data' => $shifts
     ], JSON_UNESCAPED_UNICODE);
-    
-    $stmt->close();
 } catch (Exception $e) {
     echo json_encode([
         'success' => false,

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/app-env.php';
 require_once __DIR__ . '/medical-record-events.php';
+require_once __DIR__ . '/notification-events.php';
 
 function vnpay_get_config(): array
 {
@@ -372,7 +373,12 @@ function vnpay_process_callback(mysqli $conn, array $request): array
             $maLichKham = (int)$invoice['maLichKham'];
             $updateAppointment->bind_param('i', $maLichKham);
             $updateAppointment->execute();
+            $confirmedAppointment = $updateAppointment->affected_rows > 0;
             $updateAppointment->close();
+
+            if ($confirmedAppointment) {
+                notifyDoctorNewAppointment($conn, $maLichKham);
+            }
 
             $conn->commit();
 
@@ -418,6 +424,8 @@ function vnpay_process_callback(mysqli $conn, array $request): array
             $updateAppointment->bind_param('ssi', $holdNote, $holdNote, $maLichKham);
             $updateAppointment->execute();
             $updateAppointment->close();
+
+            notifyAppointmentCancelled($conn, $maLichKham, 'hethong', $holdNote);
         }
 
         $updateInvoice = $conn->prepare(

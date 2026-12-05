@@ -742,6 +742,79 @@
             color: #94a3b8;
         }
 
+        .schedule-shift.is-sunday-optin {
+            border-color: #0D9488;
+            background: #CCFBF1;
+        }
+
+        .schedule-shift.is-pending-cancel {
+            border-color: #D97706;
+            background: #FFF3CD;
+        }
+
+        .schedule-day.is-locked {
+            opacity: 0.62;
+            background: #f8fafc;
+        }
+
+        .schedule-shift-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .schedule-mini-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 999px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .schedule-mini-badge.booked {
+            background: #CFE2FF;
+            color: #084298;
+        }
+
+        .schedule-mini-badge.pending {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .schedule-mini-badge.sunday-on {
+            background: #0D9488;
+            color: #FFFFFF;
+        }
+
+        .schedule-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .schedule-quick-btn {
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #1E293B;
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .schedule-quick-btn:hover {
+            background: #E3F2FD;
+            border-color: #4A90E2;
+            color: #357ABD;
+        }
+
         .schedule-shift:disabled {
             cursor: not-allowed;
             opacity: 0.72;
@@ -1011,7 +1084,7 @@
                 <div class="modal-header">
                     <div>
                         <h5 class="modal-title"><i class="fas fa-calendar-check me-2"></i>Xếp lịch tháng</h5>
-                        <span class="schedule-modal-subtitle">Bật hoặc tắt từng ca trong tháng. Chủ nhật nghỉ mặc định.</span>
+                        <span class="schedule-modal-subtitle">Bật/tắt ca từ ngày mai trở đi. Có thể đăng ký làm thêm Chủ nhật; ca đã có bệnh nhân đặt cần Quản trị duyệt hủy.</span>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -1047,15 +1120,33 @@
                             Mở lịch tháng để bấm từng ca bạn muốn làm việc trong tháng này.
                         </div>
 
+                        <div class="schedule-quick-actions" aria-label="Chọn nhanh mẫu lịch">
+                            <button type="button" class="schedule-quick-btn" onclick="applyQuickSchedulePreset('mon-fri')">
+                                <i class="fas fa-briefcase me-1"></i>T2–T6 cả ngày
+                            </button>
+                            <button type="button" class="schedule-quick-btn" onclick="applyQuickSchedulePreset('mon-sat')">
+                                <i class="fas fa-calendar-week me-1"></i>T2–T7 cả ngày
+                            </button>
+                            <button type="button" class="schedule-quick-btn" onclick="applyQuickSchedulePreset('toggle-morning')">
+                                <i class="fas fa-sun me-1"></i>Bật/tắt ca sáng (T2–T7)
+                            </button>
+                            <button type="button" class="schedule-quick-btn" onclick="applyQuickSchedulePreset('toggle-afternoon')">
+                                <i class="fas fa-cloud-sun me-1"></i>Bật/tắt ca chiều (T2–T7)
+                            </button>
+                            <button type="button" class="schedule-quick-btn" onclick="applyQuickSchedulePreset('clear-sunday')">
+                                <i class="fas fa-ban me-1"></i>Bỏ chọn Chủ nhật
+                            </button>
+                        </div>
+
                         <div class="schedule-grid" id="scheduleCalendar"></div>
 
                         <div class="mt-3 schedule-note">
                             <i class="fas fa-info-circle me-2 text-primary"></i>
-                            Chỉ cần tắt những ô bạn không muốn làm việc. Hệ thống sẽ giữ mặc định từ Thứ 2 đến Thứ 7 và tự xem Chủ nhật là ngày nghỉ.
+                            Chỉ có thể chỉnh sửa các ngày từ <strong>ngày mai</strong> trở đi. Chủ nhật mặc định nghỉ nhưng bạn có thể bấm trực tiếp vào ca Chủ nhật để đăng ký khám thêm. Các ca đã có bệnh nhân đặt lịch khi bỏ chọn sẽ được gửi yêu cầu tới <strong>Quản trị viên duyệt hủy</strong>.
                         </div>
 
                         <div class="mb-3 mt-3">
-                            <label class="form-label">Lý do ghi chú <span class="text-muted">(không bắt buộc)</span></label>
+                            <label class="form-label">Lý do ghi chú <span class="text-muted" id="leaveReasonRequirement">(không bắt buộc; bắt buộc nếu hủy ca đã có lịch hẹn)</span></label>
                             <textarea class="form-control" id="leaveReason" rows="3"
                                 placeholder="Ví dụ: công tác, giảng dạy, nghỉ cá nhân..."></textarea>
                         </div>
@@ -1155,23 +1246,112 @@
                 return;
             }
 
-            const totalCells = (data.days || []).reduce((sum, day) => {
-                return sum + (day.isDefaultWorkingDay ? (day.shifts?.length || 0) : 0);
-            }, 0);
-
+            const totalCells = (data.days || []).reduce((sum, day) => sum + (day.shifts?.length || 0), 0);
             const workingCells = scheduleState.selectedCells.size;
             const offCells = Math.max(totalCells - workingCells, 0);
             const workingDays = (data.days || []).filter(day =>
                 (day.shifts || []).some(shift => scheduleState.selectedCells.has(getScheduleCellKey(day.date, shift.maCa)))
             ).length;
-            const offDays = Math.max((data.summary?.totalDays || 0) - workingDays, 0);
+            const sundayWorkingCells = (data.days || []).reduce((sum, day) => {
+                if (!day.isSunday) return sum;
+                return sum + (day.shifts || []).filter(s => scheduleState.selectedCells.has(getScheduleCellKey(day.date, s.maCa))).length;
+            }, 0);
+            const pendingApprovalShifts = getNewlyCancelledBookedShifts();
 
             container.innerHTML = `
-                <div class="summary-chip"><i class="fas fa-calendar-check"></i>Ngày có lịch: <strong>${workingDays}</strong></div>
-                <div class="summary-chip"><i class="fas fa-calendar-times"></i>Ngày nghỉ: <strong>${offDays}</strong></div>
-                <div class="summary-chip"><i class="fas fa-check-circle"></i>Ca đang mở: <strong>${workingCells}</strong></div>
-                <div class="summary-chip"><i class="fas fa-ban"></i>Ca đã tắt: <strong>${offCells}</strong></div>
+                <div class="summary-chip"><i class="fas fa-calendar-check"></i>Ngày có lịch: <strong class="tabular-nums">${workingDays}</strong></div>
+                <div class="summary-chip"><i class="fas fa-check-circle"></i>Ca đang mở: <strong class="tabular-nums">${workingCells}</strong></div>
+                <div class="summary-chip"><i class="fas fa-sun"></i>Ca Chủ nhật: <strong class="tabular-nums">${sundayWorkingCells}</strong></div>
+                <div class="summary-chip"><i class="fas fa-ban"></i>Ca tắt: <strong class="tabular-nums">${offCells}</strong></div>
             `;
+
+            const reqLabel = document.getElementById('leaveReasonRequirement');
+            if (pendingApprovalShifts.length > 0) {
+                const totalBooked = pendingApprovalShifts.reduce((s, item) => s + item.bookedCount, 0);
+                setScheduleAlert(
+                    'warning',
+                    `Bạn đang bỏ chọn ${pendingApprovalShifts.length} ca đã có tổng cộng ${totalBooked} lịch hẹn bệnh nhân. Các ca này sẽ được gửi Quản trị viên duyệt hủy — vui lòng nhập lý do bên dưới.`
+                );
+                if (reqLabel) {
+                    reqLabel.textContent = '(Bắt buộc nhập lý do vì có ca đã có bệnh nhân đặt)';
+                    reqLabel.className = 'text-danger fw-semibold';
+                }
+            } else {
+                if (reqLabel) {
+                    reqLabel.textContent = '(không bắt buộc; bắt buộc nếu hủy ca đã có lịch hẹn)';
+                    reqLabel.className = 'text-muted';
+                }
+            }
+        }
+
+        function getNewlyCancelledBookedShifts() {
+            const data = scheduleState.data;
+            if (!data || !Array.isArray(data.days)) return [];
+            const result = [];
+            data.days.forEach(day => {
+                if (!day.isEditable) return;
+                (day.shifts || []).forEach(shift => {
+                    const key = getScheduleCellKey(day.date, shift.maCa);
+                    const wantWorking = scheduleState.selectedCells.has(key);
+                    if (shift.isWorking && !wantWorking && Number(shift.bookedCount || 0) > 0 && !shift.pendingCancelRequest) {
+                        result.push({
+                            date: day.date,
+                            maCa: shift.maCa,
+                            tenCa: shift.tenCa,
+                            bookedCount: Number(shift.bookedCount || 0)
+                        });
+                    }
+                });
+            });
+            return result;
+        }
+
+        function applyQuickSchedulePreset(preset) {
+            const data = scheduleState.data;
+            if (!data || !Array.isArray(data.days)) return;
+
+            const editableDays = data.days.filter(d => d.isEditable);
+            if (editableDays.length === 0) {
+                setScheduleAlert('warning', 'Tháng này không còn ngày nào từ ngày mai trở đi để chỉnh sửa.');
+                return;
+            }
+
+            if (preset === 'mon-fri' || preset === 'mon-sat') {
+                const maxWeekday = preset === 'mon-fri' ? 5 : 6;
+                editableDays.forEach(day => {
+                    (day.shifts || []).forEach(shift => {
+                        const key = getScheduleCellKey(day.date, shift.maCa);
+                        if (!day.isSunday && day.weekday <= maxWeekday) {
+                            scheduleState.selectedCells.add(key);
+                        } else if (!day.isSunday) {
+                            scheduleState.selectedCells.delete(key);
+                        }
+                    });
+                });
+            } else if (preset === 'toggle-morning' || preset === 'toggle-afternoon') {
+                const targetShiftId = preset === 'toggle-morning' ? 1 : 2;
+                const nonSundayEditable = editableDays.filter(d => !d.isSunday);
+                const allSelected = nonSundayEditable.every(d =>
+                    scheduleState.selectedCells.has(getScheduleCellKey(d.date, targetShiftId))
+                );
+                nonSundayEditable.forEach(day => {
+                    const key = getScheduleCellKey(day.date, targetShiftId);
+                    if (allSelected) {
+                        scheduleState.selectedCells.delete(key);
+                    } else {
+                        scheduleState.selectedCells.add(key);
+                    }
+                });
+            } else if (preset === 'clear-sunday') {
+                editableDays.filter(d => d.isSunday).forEach(day => {
+                    (day.shifts || []).forEach(shift => {
+                        scheduleState.selectedCells.delete(getScheduleCellKey(day.date, shift.maCa));
+                    });
+                });
+            }
+
+            renderScheduleSummary();
+            renderScheduleCalendar();
         }
 
         function renderScheduleCalendar() {
@@ -1224,32 +1404,53 @@
                 };
                 const selectedCount = (dayData.shifts || []).filter(shift => scheduleState.selectedCells.has(getScheduleCellKey(dayData.date, shift.maCa))).length;
                 const isSunday = !!dayData.isSunday;
-                const dayTag = isSunday
-                    ? 'Chủ nhật nghỉ'
-                    : selectedCount > 0
-                        ? `${selectedCount}/${(dayData.shifts || []).length} ca đang mở`
-                        : 'Đang tắt';
+                const isEditable = dayData.isEditable !== false;
+                const dayTag = !isEditable
+                    ? 'Đã khóa'
+                    : isSunday
+                        ? (selectedCount > 0 ? `CN làm (${selectedCount} ca)` : 'CN nghỉ (bấm để mở)')
+                        : selectedCount > 0
+                            ? `${selectedCount}/${(dayData.shifts || []).length} ca mở`
+                            : 'Đang tắt';
 
                 const shiftButtons = (dayData.shifts || []).map(shift => {
                     const key = getScheduleCellKey(dayData.date, shift.maCa);
                     const selected = scheduleState.selectedCells.has(key);
-                    const statusText = selected ? 'Đang mở' : 'Đã tắt';
+                    const bookedCount = Number(shift.bookedCount || 0);
+                    const hasPendingCancel = !!shift.pendingCancelRequest;
+                    const statusText = selected ? (isSunday ? 'Đăng ký CN' : 'Đang mở') : 'Đã tắt';
                     const timeText = `${String(shift.gioBatDau || '').substring(0, 5)} - ${String(shift.gioKetThuc || '').substring(0, 5)}`;
+
+                    let stateClass = selected ? (isSunday ? 'is-sunday-optin' : 'is-selected') : 'is-off';
+                    if (hasPendingCancel) {
+                        stateClass = 'is-pending-cancel';
+                    }
+
+                    const badges = [];
+                    if (bookedCount > 0) {
+                        badges.push(`<span class="schedule-mini-badge booked">${bookedCount} hẹn</span>`);
+                    }
+                    if (hasPendingCancel) {
+                        badges.push(`<span class="schedule-mini-badge pending">Chờ duyệt hủy</span>`);
+                    } else if (isSunday && selected) {
+                        badges.push(`<span class="schedule-mini-badge sunday-on">Làm CN</span>`);
+                    }
 
                     return `
                         <button type="button"
-                            class="schedule-shift ${selected ? 'is-selected' : 'is-off'}"
-                            ${isSunday ? 'disabled' : ''}
+                            class="schedule-shift ${stateClass}"
+                            ${!isEditable ? 'disabled title="Không thể sửa ngày đã qua hoặc hôm nay"' : ''}
                             aria-pressed="${selected ? 'true' : 'false'}"
-                            onclick="${isSunday ? '' : `toggleScheduleCell('${dayData.date}', ${shift.maCa})`}">
+                            onclick="${!isEditable ? '' : `toggleScheduleCell('${dayData.date}', ${shift.maCa})`}">
                             <strong>${escapeHtml(shift.tenCa || `Ca ${shift.maCa}`)}</strong>
                             <small>${escapeHtml(timeText)} · ${statusText}</small>
+                            ${badges.length > 0 ? `<div class="schedule-shift-meta">${badges.join('')}</div>` : ''}
                         </button>
                     `;
                 }).join('');
 
                 html += `
-                    <div class="schedule-day ${isSunday ? 'is-sunday' : ''}">
+                    <div class="schedule-day ${isSunday ? 'is-sunday' : ''} ${!isEditable ? 'is-locked' : ''}">
                         <div class="schedule-day-head">
                             <div>
                                 <div class="schedule-day-number">${day}</div>
@@ -1331,7 +1532,7 @@
             if (!scheduleState.data) return;
 
             const day = (scheduleState.data.days || []).find(item => item.date === date);
-            if (!day || day.isSunday) return;
+            if (!day || day.isEditable === false) return;
 
             const key = getScheduleCellKey(date, shiftId);
             if (scheduleState.selectedCells.has(key)) {
@@ -1349,6 +1550,24 @@
             if (!scheduleState.data) {
                 showAlert('error', 'Đang tải lịch tháng, vui lòng đợi một chút');
                 return;
+            }
+
+            const pendingApprovalShifts = getNewlyCancelledBookedShifts();
+            if (pendingApprovalShifts.length > 0 && reason === '') {
+                const msg = 'Bạn đang bỏ chọn ca đã có bệnh nhân đặt lịch. Vui lòng nhập lý do hủy ca để gửi Quản trị viên duyệt.';
+                setScheduleAlert('danger', msg);
+                showAlert('error', msg);
+                document.getElementById('leaveReason')?.focus();
+                return;
+            }
+
+            if (pendingApprovalShifts.length > 0) {
+                const totalBooked = pendingApprovalShifts.reduce((s, item) => s + item.bookedCount, 0);
+                const confirmed = confirm(
+                    `Có ${pendingApprovalShifts.length} ca đang có tổng cộng ${totalBooked} lịch hẹn bệnh nhân.\n` +
+                    `Các ca này sẽ KHÔNG bị hủy ngay mà sẽ gửi yêu cầu tới Quản trị viên duyệt.\n\nBạn có chắc chắn muốn lưu lịch?`
+                );
+                if (!confirmed) return;
             }
 
             try {

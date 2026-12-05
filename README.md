@@ -13,6 +13,7 @@ Read project context in this order before editing code:
 3. `API.md` — Complete 2-tier REST API reference (all 176 endpoints + critical payloads).
 4. `DESIGN.md` — Mandatory clinical UI design system (tokens, typography, accessibility, components).
 5. `tasks/todo.md` & `tasks/plan.md` — Active task checklist and clinic portal implementation plan.
+6. `ROADMAP.md` — Shared backlog of planned future features and deferred architecture upgrades (e.g., Whitelist monthly doctor schedule + approval workflow).
 
 - **Code discovery:** This repo is indexed with CodeGraph (`.codegraph/`). Run `codegraph explore "<symbol or question>"` (or use the `codegraph_explore` MCP tool) before grepping or reading multiple files.
 - **Session handoff:** Update sections 1, 2, and 7 of `MEMORY.md` before finishing a session, and run `php tools/gen-api-index.php --write` whenever APIs change.

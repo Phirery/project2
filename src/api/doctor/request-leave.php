@@ -3,18 +3,18 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
-require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
+require_once '../../includes/schedule-management.php';
 
 require_role('bacsi');
 
 $input = json_decode(file_get_contents('php://input'), true);
 
 if (!isset($input['ngayNghi']) || !isset($input['lyDo'])) {
-    echo json_encode(['success' => false, 'message' => 'Thiếu thông tin']);
+    echo json_encode(['success' => false, 'message' => 'Thiếu thông tin'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// Lấy mã bác sĩ từ session ID
 $stmt = $conn->prepare("SELECT maBacSi FROM bacsi WHERE nguoiDungId = ?");
 $stmt->bind_param("i", $_SESSION['id']);
 $stmt->execute();
@@ -22,156 +22,156 @@ $maBacSi = $stmt->get_result()->fetch_assoc()['maBacSi'] ?? null;
 $stmt->close();
 
 if (!$maBacSi) {
-    echo json_encode(['success' => false, 'message' => 'Không tìm thấy bác sĩ']);
+    echo json_encode(['success' => false, 'message' => 'Không tìm thấy bác sĩ'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-$ngayNghi = $input['ngayNghi'];
-$maCa = $input['maCa']; // null nếu nghỉ cả ngày
-$lyDo = trim($input['lyDo']);
+$ngayNghi = trim((string)$input['ngayNghi']);
+$maCa = isset($input['maCa']) && $input['maCa'] !== '' && $input['maCa'] !== null ? (int)$input['maCa'] : null;
+$lyDo = trim((string)$input['lyDo']);
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngayNghi)) {
+    echo json_encode(['success' => false, 'message' => 'Ngày nghỉ không hợp lệ'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 $tomorrow = date('Y-m-d', strtotime('+1 day'));
 if ($ngayNghi < $tomorrow) {
-    echo json_encode(['success' => false, 'message' => 'Chỉ được xin nghỉ từ ngày mai trở đi']);
+    echo json_encode(['success' => false, 'message' => 'Chỉ được xin nghỉ từ ngày mai trở đi'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
+if ($lyDo === '') {
+    echo json_encode(['success' => false, 'message' => 'Vui lòng nhập lý do xin nghỉ'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$transactionStarted = false;
+
 try {
+    ensureScheduleManagementSchema($conn);
     $conn->begin_transaction();
+    $transactionStarted = true;
 
-    $cancelReason = $lyDo !== ''
-        ? 'Bác sĩ nghỉ phép/bận việc: ' . $lyDo
-        : 'Bác sĩ nghỉ phép';
+    $targetShifts = $maCa !== null ? [$maCa] : [1, 2];
+    $isSunday = isScheduleSunday($ngayNghi);
 
-    $affectedAppointments = [];
-    $previewSql = "
-        SELECT
-            lk.maLichKham,
-            bn.tenBenhNhan,
-            ca.tenCa,
-            sk.gioBatDau,
-            sk.gioKetThuc
-        FROM lichkham lk
-        JOIN benhnhan bn ON lk.maBenhNhan = bn.maBenhNhan
-        LEFT JOIN calamviec ca ON lk.maCa = ca.maCa
-        LEFT JOIN suatkham sk ON lk.maSuat = sk.maSuat
-        WHERE lk.maBacSi = ?
-          AND lk.ngayKham = ?
-          AND lk.trangThai IN ('Chờ', 'Đã đặt')
-          " . ($maCa ? " AND lk.maCa = ?" : "") . "
-        ORDER BY lk.maCa ASC, sk.gioBatDau ASC, lk.maLichKham ASC
-    ";
+    $pendingRequests = [];
+    $directShifts = [];
+    $firstInsertedLeaveId = null;
 
-    $previewStmt = $conn->prepare($previewSql);
-    if ($maCa) {
-        $previewStmt->bind_param("ssi", $maBacSi, $ngayNghi, $maCa);
-    } else {
-        $previewStmt->bind_param("ss", $maBacSi, $ngayNghi);
-    }
-    $previewStmt->execute();
-    $previewResult = $previewStmt->get_result();
-    while ($row = $previewResult->fetch_assoc()) {
-        $affectedAppointments[] = $row;
-    }
-    $previewStmt->close();
-    
-    // Insert vào bảng ngaynghi
-    // Trigger 'after_ngaynghi_insert' sẽ tự động tạo thông báo Admin
-    if ($maCa === null) {
-        // Nghỉ cả ngày (Ca 1 và Ca 2)
-        $stmt = $conn->prepare("
-            INSERT INTO ngaynghi (maBacSi, ngayNghi, maCa, lyDo) 
-            VALUES (?, ?, 1, ?), (?, ?, 2, ?)
-        ");
-        $stmt->bind_param("ssssss", $maBacSi, $ngayNghi, $lyDo, $maBacSi, $ngayNghi, $lyDo);
-    } else {
-        // Nghỉ 1 ca
-        $stmt = $conn->prepare("
-            INSERT INTO ngaynghi (maBacSi, ngayNghi, maCa, lyDo) 
-            VALUES (?, ?, ?, ?)
-        ");
-        $stmt->bind_param("ssis", $maBacSi, $ngayNghi, $maCa, $lyDo);
-    }
-    
-    if (!$stmt->execute()) {
-        throw new Exception('Không thể tạo đơn nghỉ phép: ' . $stmt->error);
-    }
-    $stmt->close();
-    
-    $cancelledAppointmentIds = [];
-    foreach ($affectedAppointments as $appointment) {
-        $maLichKham = (int)($appointment['maLichKham'] ?? 0);
-        if ($maLichKham <= 0) {
+    foreach ($targetShifts as $shiftId) {
+        // Count active appointments in this shift
+        $countStmt = $conn->prepare(
+            "SELECT COUNT(*) AS cnt
+             FROM lichkham
+             WHERE maBacSi = ?
+               AND ngayKham = ?
+               AND maCa = ?
+               AND trangThai IN ('Chờ', 'Đã đặt')"
+        );
+        $countStmt->bind_param('ssi', $maBacSi, $ngayNghi, $shiftId);
+        $countStmt->execute();
+        $bookedCount = (int)($countStmt->get_result()->fetch_assoc()['cnt'] ?? 0);
+        $countStmt->close();
+
+        if ($bookedCount > 0) {
+            // Check if a pending approval request already exists
+            $dupStmt = $conn->prepare(
+                "SELECT id FROM yeu_cau_huy_ca
+                 WHERE maBacSi = ? AND ngayHuy = ? AND maCa = ? AND trangThai = 'Chờ duyệt'
+                 LIMIT 1"
+            );
+            $dupStmt->bind_param('ssi', $maBacSi, $ngayNghi, $shiftId);
+            $dupStmt->execute();
+            $existing = $dupStmt->get_result()->fetch_assoc();
+            $dupStmt->close();
+
+            if (!$existing) {
+                $reqStmt = $conn->prepare(
+                    "INSERT INTO yeu_cau_huy_ca
+                        (maBacSi, ngayHuy, maCa, lyDo, soLichAnhHuong, nguonYeuCau, trangThai)
+                     VALUES (?, ?, ?, ?, ?, 'nghi_dot_xuat', 'Chờ duyệt')"
+                );
+                $reqStmt->bind_param('ssisi', $maBacSi, $ngayNghi, $shiftId, $lyDo, $bookedCount);
+                if (!$reqStmt->execute()) {
+                    throw new Exception('Không thể gửi yêu cầu duyệt hủy ca: ' . $reqStmt->error);
+                }
+                $requestId = (int)$conn->insert_id;
+                $reqStmt->close();
+
+                notifyAdminShiftCancelRequested($conn, $requestId, $maBacSi, $ngayNghi, $shiftId, $bookedCount, $lyDo);
+                $pendingRequests[] = ['id' => $requestId, 'maCa' => $shiftId, 'bookedCount' => $bookedCount];
+            } else {
+                $pendingRequests[] = ['id' => (int)$existing['id'], 'maCa' => $shiftId, 'bookedCount' => $bookedCount, 'alreadyPending' => true];
+            }
             continue;
         }
 
-        $stmt = $conn->prepare("
-            UPDATE lichkham
-            SET trangThai = 'Hủy',
-                nguoiHuy = 'bacsi',
-                ghiChu = CONCAT(COALESCE(ghiChu, ''), '\n[Lý do hủy]: ', ?)
-            WHERE maLichKham = ?
-              AND maBacSi = ?
-              AND trangThai IN ('Chờ', 'Đã đặt')
-        ");
-        $stmt->bind_param("sis", $cancelReason, $maLichKham, $maBacSi);
+        // No booked appointments -> apply leave immediately
+        if ($isSunday) {
+            $delSun = $conn->prepare(
+                "DELETE FROM lich_lam_viec_chunhat WHERE maBacSi = ? AND ngayLam = ? AND maCa = ?"
+            );
+            $delSun->bind_param('ssi', $maBacSi, $ngayNghi, $shiftId);
+            $delSun->execute();
+            $delSun->close();
+        } else {
+            $existsLeave = $conn->prepare(
+                "SELECT maNghi FROM ngaynghi WHERE maBacSi = ? AND ngayNghi = ? AND maCa = ? LIMIT 1"
+            );
+            $existsLeave->bind_param('ssi', $maBacSi, $ngayNghi, $shiftId);
+            $existsLeave->execute();
+            $leaveRow = $existsLeave->get_result()->fetch_assoc();
+            $existsLeave->close();
 
-        if (!$stmt->execute()) {
-            throw new Exception('Không thể hủy lịch khám bị ảnh hưởng: ' . $stmt->error);
-        }
-
-        if ($stmt->affected_rows > 0) {
-            $cancelledAppointmentIds[] = $maLichKham;
-        }
-        $stmt->close();
-    }
-    
-    $conn->commit();
-
-    $mailSummary = [
-        'attempted' => 0,
-        'sent' => 0,
-        'failed' => 0,
-        'skipped' => 0
-    ];
-
-    foreach ($cancelledAppointmentIds as $appointmentId) {
-        try {
-            $mailSummary['attempted']++;
-            $mailResult = sendAppointmentCancelledEmails($conn, $appointmentId, 'bacsi', $cancelReason);
-            $patientMail = $mailResult['results']['patient'] ?? null;
-
-            if ($patientMail && !empty($patientMail['success'])) {
-                $mailSummary['sent']++;
-            } elseif ($patientMail && (($patientMail['reason'] ?? '') === 'send_failed')) {
-                $mailSummary['failed']++;
-            } else {
-                $mailSummary['skipped']++;
+            if (!$leaveRow) {
+                $insLeave = $conn->prepare(
+                    "INSERT INTO ngaynghi (maBacSi, ngayNghi, maCa, lyDo, loaiNghi)
+                     VALUES (?, ?, ?, ?, 'nghi_dot_xuat')"
+                );
+                $insLeave->bind_param('ssis', $maBacSi, $ngayNghi, $shiftId, $lyDo);
+                if (!$insLeave->execute()) {
+                    throw new Exception('Không thể tạo đơn nghỉ phép: ' . $insLeave->error);
+                }
+                if ($firstInsertedLeaveId === null) {
+                    $firstInsertedLeaveId = (int)$conn->insert_id;
+                }
+                $insLeave->close();
             }
-        } catch (Throwable $mailError) {
-            $mailSummary['failed']++;
-            error_log('Leave request cancel mail error: ' . $mailError->getMessage());
         }
+        $directShifts[] = $shiftId;
     }
-    
-    $cancelledCount = count($cancelledAppointmentIds);
-    $message = 'Gửi yêu cầu nghỉ phép thành công!';
-    if ($cancelledCount > 0) {
-        $message .= " Đã hủy $cancelledCount lịch khám bị ảnh hưởng và gửi thông báo cho bệnh nhân.";
+
+    if (!empty($directShifts)) {
+        $notifyShift = count($directShifts) >= 2 ? null : $directShifts[0];
+        notifyAdminDoctorEmergencyLeave($conn, $maBacSi, $ngayNghi, $notifyShift, $lyDo, $firstInsertedLeaveId);
     }
-    
+
+    $conn->commit();
+    $transactionStarted = false;
+
+    $messages = [];
+    if (!empty($directShifts)) {
+        $messages[] = 'Đã ghi nhận nghỉ phép cho ' . count($directShifts) . ' ca trống.';
+    }
+    if (!empty($pendingRequests)) {
+        $messages[] = 'Đã gửi ' . count($pendingRequests) . ' yêu cầu hủy ca (đang có bệnh nhân đặt) tới quản trị viên để duyệt.';
+    }
+
     echo json_encode([
         'success' => true,
-        'message' => $message,
-        'affectedAppointments' => $cancelledCount,
-        'affectedPreview' => array_slice($affectedAppointments, 0, 5),
-        'cancelReason' => $cancelReason,
-        'mailSummary' => $mailSummary
-    ]);
-    
+        'message' => implode(' ', $messages),
+        'pendingApproval' => !empty($pendingRequests),
+        'pendingRequests' => $pendingRequests,
+        'directShifts' => $directShifts,
+        'affectedAppointments' => 0
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
-    $conn->rollback();
-    echo json_encode(['success' => false, 'message' => 'Lỗi: ' . $e->getMessage()]);
+    if ($transactionStarted) {
+        $conn->rollback();
+    }
+    echo json_encode(['success' => false, 'message' => 'Lỗi: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
 }
 
 $conn->close();

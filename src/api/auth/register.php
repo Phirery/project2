@@ -3,6 +3,7 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../includes/send-mail.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/validation-helper.php';
 
 // Get JSON input
 $input = json_decode(file_get_contents("php://input"), true);
@@ -79,16 +80,16 @@ if (!in_array($gender, ['nam', 'nu', 'khac'])) {
     exit;
 }
 
-// Validate birthdate
-$today = new DateTime();
-$birth = new DateTime($birthdate);
-if ($birth > $today) {
+// Validate birthdate (thay thế trigger validate_birthdate_before_insert)
+$birthCheck = validateBirthDate($birthdate, false);
+if (!$birthCheck['valid']) {
     echo json_encode([
         'success' => false,
-        'message' => 'Ngày sinh không hợp lệ'
+        'message' => $birthCheck['message']
     ]);
     exit;
 }
+$birthdate = $birthCheck['value'];
 
 try {
     // Check if username already exists

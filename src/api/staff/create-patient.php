@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/validation-helper.php';
 
 require_permission('reception.checkin');
 
@@ -29,9 +30,11 @@ try {
         throw new Exception('Vui lòng điền đầy đủ thông tin bắt buộc (họ tên, SĐT, ngày sinh, giới tính)!');
     }
 
-    if (strtotime($ngaySinh) === false || strtotime($ngaySinh) > time()) {
-        throw new Exception('Ngày sinh không hợp lệ!');
+    $birthCheck = validateBirthDate($ngaySinh, false);
+    if (!$birthCheck['valid']) {
+        throw new Exception($birthCheck['message']);
     }
+    $ngaySinh = $birthCheck['value'];
 
     if ($email !== null && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         throw new Exception('Email không hợp lệ!');

@@ -12,6 +12,7 @@ try {
             t.maThongBao, 
             t.maNghi, 
             t.maYeuCau, -- Đã đổi tên từ requestId
+            t.maYeuCauHuyCa,
             t.loai, 
             t.tieuDe, 
             t.noiDung, 
@@ -34,7 +35,13 @@ try {
             d.trangThai as trangThaiYeuCau,
             d.thoiGianYeuCau,
             d.thoiGianXuLy as requestThoiGianXuLy,
-            d.nguoiDungId as resetUserId
+            d.nguoiDungId as resetUserId,
+            
+            -- Thông tin yêu cầu hủy ca
+            yc.ngayHuy as cancelShiftDate,
+            yc.maCa as cancelShiftId,
+            yc.trangThai as cancelShiftStatus,
+            yc.soLichAnhHuong as cancelShiftBookedCount
             
             FROM thongbaoadmin t
             JOIN nguoidung nd ON t.nguoiDungId = nd.id
@@ -44,6 +51,7 @@ try {
             LEFT JOIN ngaynghi n ON t.maNghi = n.maNghi
             LEFT JOIN calamviec c ON n.maCa = c.maCa
             LEFT JOIN doimatkhau d ON t.maYeuCau = d.id -- Đã đổi tên
+            LEFT JOIN yeu_cau_huy_ca yc ON t.maYeuCauHuyCa = yc.id
             
             ORDER BY t.thoiGian DESC";
     
@@ -71,6 +79,12 @@ try {
             $notification['trangThai'] = $row['trangThaiThongBao'] ?? $row['trangThaiYeuCau'];
             $notification['thoiGianXuLy'] = $row['thoiGianXuLy'] ?? $row['requestThoiGianXuLy'];
             $notification['resetUserId'] = $row['resetUserId'];
+        } elseif ($row['loai'] === 'Duyệt hủy ca' && $row['maYeuCauHuyCa']) {
+            $notification['maYeuCauHuyCa'] = (int)$row['maYeuCauHuyCa'];
+            $notification['trangThai'] = $row['trangThaiThongBao'];
+            $notification['cancelShiftDate'] = $row['cancelShiftDate'] ? date('d/m/Y', strtotime($row['cancelShiftDate'])) : null;
+            $notification['cancelShiftStatus'] = $row['cancelShiftStatus'];
+            $notification['cancelShiftBookedCount'] = (int)($row['cancelShiftBookedCount'] ?? 0);
         }
         
         $notifications[] = $notification;

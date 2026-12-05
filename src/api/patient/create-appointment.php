@@ -3,6 +3,7 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
 require_once '../../includes/schedule-management.php';
 
 require_role('benhnhan');
@@ -17,7 +18,6 @@ $maSuat = isset($data['maSuat']) ? (int)$data['maSuat'] : 0;
 $maGoi = isset($data['maGoi']) && $data['maGoi'] !== '' ? (int)$data['maGoi'] : null;
 $ghiChu = trim($data['ghiChu'] ?? '');
 
-// Validation
 if (empty($maBenhNhan) || empty($maBacSi) || empty($ngayKham) || $maCa <= 0 || $maSuat <= 0) {
     echo json_encode([
         'success' => false,
@@ -26,7 +26,6 @@ if (empty($maBenhNhan) || empty($maBacSi) || empty($ngayKham) || $maCa <= 0 || $
     exit;
 }
 
-// Validate ngày khám phải là ngày hợp lệ
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngayKham)) {
     echo json_encode([
         'success' => false,
@@ -35,20 +34,11 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $ngayKham)) {
     exit;
 }
 
-// Validate ngày khám không được là ngày quá khứ
 $today = date('Y-m-d');
 if ($ngayKham < $today) {
     echo json_encode([
         'success' => false,
         'message' => 'Không thể đặt lịch cho ngày trong quá khứ'
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-if (!isDefaultWorkingScheduleDate($ngayKham)) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Bác sĩ mặc định nghỉ vào Chủ nhật'
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -73,23 +63,14 @@ try {
     if (!$doctorExists) {
         throw new Exception('Bác sĩ không tồn tại hoặc đã ngừng hoạt động');
     }
-    
-    // 1. Kiểm tra bác sĩ có nghỉ ca này không
-    $checkOffStmt = $conn->prepare("
-        SELECT COUNT(*) as count 
-        FROM ngaynghi 
-        WHERE maBacSi = ? AND ngayNghi = ? AND (maCa = ? OR maCa IS NULL)
-    ");
-    $checkOffStmt->bind_param("ssi", $maBacSi, $ngayKham, $maCa);
-    $checkOffStmt->execute();
-    $checkOffResult = $checkOffStmt->get_result();
-    $isDoctorOff = $checkOffResult->fetch_assoc()['count'] > 0;
-    $checkOffStmt->close();
-    
-    if ($isDoctorOff) {
-        throw new Exception('Bác sĩ nghỉ trong ca này. Vui lòng chọn bác sĩ hoặc ca khác!');
+
+    // 1. Kiểm tra bác sĩ có làm việc ca này không (hỗ trợ đăng ký Chủ nhật)
+    $shiftAvailability = getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, $maCa);
+    if (!$shiftAvailability['working']) {
+        $offMsg = $shiftAvailability['reason'] ?: 'Bác sĩ không có lịch khám trong ca này';
+        throw new Exception($offMsg . '. Vui lòng chọn bác sĩ hoặc ca khác!');
     }
-    
+
     $selectedSlot = getSlotRowById($conn, $maSuat, $ngayKham);
     if (!$selectedSlot || $selectedSlot['maCa'] !== $maCa) {
         throw new Exception('Suất khám không tồn tại hoặc không thuộc ca đã chọn');
@@ -124,7 +105,7 @@ try {
             throw new Exception('Gói khám không tồn tại hoặc đã ngừng áp dụng');
         }
     }
-    
+
     // 4. Thêm lịch khám
     if ($maGoi === null) {
         $stmt = $conn->prepare("
@@ -139,51 +120,53 @@ try {
         ");
         $stmt->bind_param("sssiiis", $maBenhNhan, $maBacSi, $ngayKham, $maCa, $maSuat, $maGoi, $ghiChu);
     }
-    
+
     if (!$stmt->execute()) {
         throw new Exception('Không thể tạo lịch khám: ' . $stmt->error);
     }
-    
-    $maLichKham = $conn->insert_id;
+
+    $maLichKham = (int)$conn->insert_id;
     $stmt->close();
 
     // 5. Tạo hóa đơn mặc định (nếu lịch khám có gói và chưa có hóa đơn)
     if ($packageRow) {
-            $checkInvoiceStmt = $conn->prepare("SELECT maHoaDon FROM hoadon WHERE maLichKham = ? LIMIT 1");
-            $checkInvoiceStmt->bind_param("i", $maLichKham);
-            $checkInvoiceStmt->execute();
-            $invoiceExists = $checkInvoiceStmt->get_result()->num_rows > 0;
-            $checkInvoiceStmt->close();
+        $checkInvoiceStmt = $conn->prepare("SELECT maHoaDon FROM hoadon WHERE maLichKham = ? LIMIT 1");
+        $checkInvoiceStmt->bind_param("i", $maLichKham);
+        $checkInvoiceStmt->execute();
+        $invoiceExists = $checkInvoiceStmt->get_result()->num_rows > 0;
+        $checkInvoiceStmt->close();
 
-            if (!$invoiceExists) {
-                $amount = (float)$packageRow['gia'];
-                $invoiceStmt = $conn->prepare("
-                    INSERT INTO hoadon (maLichKham, soTien, trangThai)
-                    VALUES (?, ?, 'Chưa thanh toán')
-                ");
-                $invoiceStmt->bind_param("id", $maLichKham, $amount);
-                if (!$invoiceStmt->execute()) {
-                    throw new Exception('Không thể tạo hóa đơn: ' . $invoiceStmt->error);
-                }
-                $invoiceStmt->close();
+        if (!$invoiceExists) {
+            $amount = (float)$packageRow['gia'];
+            $invoiceStmt = $conn->prepare("
+                INSERT INTO hoadon (maLichKham, soTien, trangThai)
+                VALUES (?, ?, 'Chưa thanh toán')
+            ");
+            $invoiceStmt->bind_param("id", $maLichKham, $amount);
+            if (!$invoiceStmt->execute()) {
+                throw new Exception('Không thể tạo hóa đơn: ' . $invoiceStmt->error);
             }
+            $invoiceStmt->close();
+        }
     }
-    
+
+    // Thông báo bác sĩ (thay thế trigger after_lichkham_insert)
+    notifyDoctorNewAppointment($conn, $maLichKham);
+
     $conn->commit();
 
     // 6. Gửi mail giao dịch (không chặn luồng chính nếu gửi thất bại)
     try {
-        sendAppointmentBookedEmails($conn, (int)$maLichKham);
+        sendAppointmentBookedEmails($conn, $maLichKham);
     } catch (Throwable $mailError) {
         error_log('Appointment booked mail error: ' . $mailError->getMessage());
     }
-    
+
     echo json_encode([
         'success' => true,
         'message' => 'Đặt lịch thành công!',
         'maLichKham' => $maLichKham
     ], JSON_UNESCAPED_UNICODE);
-    
 } catch (Exception $e) {
     $conn->rollback();
     echo json_encode([

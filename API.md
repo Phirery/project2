@@ -46,7 +46,7 @@ php tools/gen-api-index.php --write
 
 <!-- API-INDEX:START -->
 
-_Total endpoints indexed: **176**._
+_Total endpoints indexed: **179**._
 
 ### Auth (`api/auth/`) (7)
 
@@ -67,17 +67,17 @@ _Total endpoints indexed: **176**._
 | `patient/ai-suggest-specialty.php` | `POST` | Public | `symptoms`, `mode` | `chuyenkhoa` | AI symptom triage & specialty suggestion (AnythingLLM) |
 | `patient/cancel-appointment.php` | `POST` | role: `benhnhan` | `maLichKham`, `lyDo` | `lichkham`, `suatkham`, `benhnhan` | Cancel appointment |
 | `patient/check-auth.php` | `GET` | role: `benhnhan` | — | `benhnhan`, `nguoidung` | Check patient session authentication status |
-| `patient/create-appointment-vnpay.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `ngaynghi`, `lichkham` (+1) | Create held appointment & VNPAY payment URL |
-| `patient/create-appointment.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `ngaynghi`, `lichkham` (+1) | Create appointment |
+| `patient/create-appointment-vnpay.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `lichkham`, `hoadon` | Create held appointment & VNPAY payment URL |
+| `patient/create-appointment.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `lichkham`, `hoadon` | Create appointment |
 | `patient/create-contact.php` | `POST` | Public | `hoTen`, `email`, `soDienThoai`, `chuDe`, `noiDung` | `lienhe` | Create contact |
 | `patient/get-all-specialties.php` | `GET` | Public | `maKhoa`, `search`, `page`, `limit` | `khoa`, `chuyenkhoa`, `bacsi`, `nguoidung` | Get all specialties |
 | `patient/get-appointments.php` | `GET` | role: `benhnhan` | `tab`, `search`, `status`, `sort`, `page` (+1) | `benhnhan`, `lichkham`, `goikham`, `donthuoc` (+4) | Get appointments |
-| `patient/get-available-doctors.php` | `GET` | Public | `maChuyenKhoa`, `ngayKham` | `ngaynghi`, `bacsi`, `nguoidung`, `chuyenkhoa` | Get available doctors |
-| `patient/get-available-shifts.php` | `GET` | Public | `maBacSi`, `ngayKham` | `ngaynghi`, `calamviec` | Get available shifts |
-| `patient/get-available-slots.php` | `GET` | Public | `maBacSi`, `ngayKham`, `maCa` | `bacsi`, `nguoidung`, `ngaynghi` | Get available slots |
+| `patient/get-available-doctors.php` | `GET` | Public | `maChuyenKhoa`, `ngayKham` | `bacsi`, `nguoidung`, `chuyenkhoa` | Get available doctors |
+| `patient/get-available-shifts.php` | `GET` | Public | `maBacSi`, `ngayKham` | — | Get available shifts |
+| `patient/get-available-slots.php` | `GET` | Public | `maBacSi`, `ngayKham`, `maCa` | `bacsi`, `nguoidung` | Get available slots |
 | `patient/get-departments.php` | `GET` | Public | — | `khoa` | Get departments |
 | `patient/get-doctor-detail.php` | `GET` | Public | `maBacSi` | `bacsi`, `chuyenkhoa`, `khoa`, `nguoidung` (+1) | Get doctor detail |
-| `patient/get-doctor-schedule.php` | `GET` | Public | `maBacSi`, `ngayKham` | `bacsi`, `nguoidung`, `ngaynghi` | Get doctor schedule |
+| `patient/get-doctor-schedule.php` | `GET` | Public | `maBacSi`, `ngayKham` | `bacsi`, `nguoidung` | Get doctor schedule |
 | `patient/get-medical-records.php` | `GET` | role: `benhnhan` | `search`, `doctor`, `date`, `page`, `limit` | `benhnhan`, `hosobenhan`, `lichkham`, `bacsi` (+10) | Get medical records |
 | `patient/get-packages.php` | `GET` | Public | — | `goikham` | Get packages |
 | `patient/get-patient-notifications.php` | `GET` | role: `benhnhan` | — | `benhnhan`, `thongbaobenhnhan` | Get patient notifications |
@@ -120,9 +120,9 @@ _Total endpoints indexed: **176**._
 | `doctor/mark-all-notifications-read.php` | `GET` | role: `bacsi` | — | `bacsi`, `thongbaolichkham` | Mark all notifications read |
 | `doctor/mark-notification-read.php` | `POST` | role: `bacsi` | `maThongBao` | `bacsi`, `thongbaolichkham` | Mark notification read |
 | `doctor/mark-notifications-viewed.php` | `GET` | role: `bacsi` | — | `bacsi`, `thongbaolichkham` | Mark notifications viewed |
-| `doctor/request-leave.php` | `POST` | role: `bacsi` | `ngayNghi`, `lyDo`, `maCa` | `bacsi`, `lichkham`, `benhnhan`, `calamviec` (+2) | Request leave |
+| `doctor/request-leave.php` | `POST` | role: `bacsi` | `ngayNghi`, `lyDo`, `maCa` | `bacsi`, `lichkham`, `ngaynghi` | Request leave |
 | `doctor/review-paraclinical-result.php` | `POST` | role: `bacsi` | `maChiTietChiDinh`, `action`, `lyDoYeuCauLamLai`, `ghiChu` | `bacsi`, `chi_dinh_chi_tiet`, `chi_dinh_can_lam_sang`, `hosobenhan` (+2) | Approve or request redo for CLS result |
-| `doctor/save-work-schedule.php` | `POST` | role: `bacsi` | `month`, `thang`, `referenceDate`, `selectedCells`, `cells` (+2) | `bacsi`, `ngaynghi`, `lichkham` | Save work schedule |
+| `doctor/save-work-schedule.php` | `POST` | role: `bacsi` | `month`, `thang`, `referenceDate`, `selectedCells`, `cells` (+2) | `bacsi`, `ngaynghi` | Save work schedule |
 | `doctor/search-medicines.php` | `GET` | role: `bacsi` | `q` | `thuoc` | Search medicines |
 | `doctor/update-order.php` | `POST` | role: `bacsi` | `maChiTietChiDinh`, `doUuTien`, `batBuoc`, `ghiChu` | `bacsi`, `chi_dinh_chi_tiet`, `chi_dinh_can_lam_sang`, `hosobenhan` (+1) | Update paraclinical order before execution |
 | `doctor/update-queue-status.php` | `POST` | role: `bacsi` | `maHangDoi`, `action` | `bacsi`, `hangdoikham` | Advance doctor consultation queue status |
@@ -154,7 +154,7 @@ _Total endpoints indexed: **176**._
 | `staff/search-patient.php` | `GET` | perm: `reception.checkin` | `q` | `benhnhan`, `nguoidung`, `lichkham`, `bacsi` (+3) | Search patient |
 | `staff/update-paraclinical-queue-status.php` | `POST` | perm: `cls.xet_nghiem.perform, cls.cdha.perform +1` | `maHangDoiDichVu`, `action` | `hangdoi_dichvu`, `chi_dinh_chi_tiet` | Update CLS service queue status |
 
-### Admin (`api/admin/`) (76)
+### Admin (`api/admin/`) (79)
 
 | Endpoint | Method | Auth / Role | Params | Tables | Description |
 |---|---|---|---|---|---|
@@ -196,6 +196,7 @@ _Total endpoints indexed: **176**._
 | `admin/get-appointments.php` | `GET` | Public | — | `lichkham`, `benhnhan`, `bacsi`, `chuyenkhoa` (+4) | Get appointments |
 | `admin/get-departments-detail.php` | `GET` | role: `quantri` | — | `khoa`, `chuyenkhoa` | Get departments detail |
 | `admin/get-departments.php` | `GET` | role: `quantri` | — | `khoa` | Get departments |
+| `admin/get-doctors-monthly-schedule.php` | `GET` | role: `quantri` | `month`, `maKhoa`, `maChuyenKhoa`, `search` | `bacsi`, `nguoidung`, `chuyenkhoa`, `khoa` | Get doctors monthly schedule |
 | `admin/get-doctors.php` | `GET` | role: `quantri` | — | `bacsi`, `chuyenkhoa`, `khoa`, `nguoidung` | Get doctors |
 | `admin/get-medicine-categories.php` | `GET` | role: `quantri` | — | `thuoc` | Get medicine categories |
 | `admin/get-medicine-stats.php` | `GET` | role: `quantri` | — | `thuoc` | Get medicine stats |
@@ -205,6 +206,7 @@ _Total endpoints indexed: **176**._
 | `admin/get-password-reset-requests.php` | `GET` | role: `quantri` | — | `doimatkhau`, `nguoidung`, `benhnhan`, `bacsi` | Get password reset requests |
 | `admin/get-patients.php` | `GET` | role: `quantri` | — | `benhnhan`, `nguoidung` | Get patients |
 | `admin/get-schedule-config.php` | `GET` | role: `quantri` | — | — | Get schedule config |
+| `admin/get-shift-cancel-requests.php` | `GET` | role: `quantri` | `trangThai`, `maBacSi`, `month` | `lichkham`, `bacsi`, `chuyenkhoa`, `khoa` (+2) | Get shift cancel requests |
 | `admin/get-shifts.php` | `GET` | role: `quantri` | — | `calamviec` | Get shifts |
 | `admin/get-slots.php` | `GET` | role: `quantri` | `maCa`, `ngayKham`, `includeInactive` | — | Get slots |
 | `admin/get-unread-notifications-count.php` | `GET` | role: `quantri` | — | `thongbaoadmin` | Get unread notifications count |
@@ -216,6 +218,7 @@ _Total endpoints indexed: **176**._
 | `admin/patient-stats.php` | `GET` | role: `quantri` | — | `benhnhan` | Patient stats |
 | `admin/process-contact.php` | `POST` | role: `quantri` | `maLienHe`, `ghiChu`, `sendEmail`, `emailMode`, `emailMessage` | `lienhe` | Mark contact inquiry as processed |
 | `admin/process-password-reset.php` | `POST` | role: `quantri` | `requestId`, `action` | `doimatkhau`, `nguoidung`, `thongbaobenhnhan`, `benhnhan` (+2) | Approve or reject password reset request |
+| `admin/review-shift-cancel-request.php` | `POST` | role: `quantri` | `requestId`, `id`, `action`, `adminNote`, `ghiChuAdmin` | `ngaynghi`, `lichkham` | Review shift cancel request |
 | `admin/search-medicines.php` | `GET` | role: `quantri` | `q` | `thuoc` | Search medicines |
 | `admin/send-custom-notification.php` | `POST` | role: `quantri` | `title`, `content`, `scope`, `roles`, `channels` (+1) | — | Broadcast custom notification (web & email) |
 | `admin/statistics-dashboard.php` | `GET` | role: `quantri` | — | `lichkham`, `benhnhan`, `bacsi`, `khoa` | Admin dashboard overview metrics |
@@ -243,7 +246,7 @@ _Total endpoints indexed: **176**._
 | `user/get-password-cooldown.php` | `GET` | Session | — | `nguoidung` | Get password cooldown |
 | `user/get-update-cooldown.php` | `GET` | Session | — | `nguoidung` | Get update cooldown |
 | `user/get-user-profile.php` | `GET` | Session | — | `nguoidung`, `benhnhan`, `bacsi`, `chuyenkhoa` (+2) | Get user profile |
-| `user/process-password-reset.php` | `POST` | role: `quantri` | `requestId`, `action` | `doimatkhau`, `nguoidung`, `thongbaobenhnhan`, `benhnhan` (+3) | Process password reset |
+| `user/process-password-reset.php` | `POST` | role: `quantri` | `requestId`, `action` | `doimatkhau`, `nguoidung`, `thongbaobenhnhan`, `benhnhan` (+2) | Process password reset |
 | `user/request-otp-email.php` | `GET` | Session | — | `nguoidung` | Request otp email |
 | `user/request-otp.php` | `GET` | Session | — | — | Request otp |
 | `user/request-password-reset.php` | `GET` | Session | — | `doimatkhau` | Request password reset |

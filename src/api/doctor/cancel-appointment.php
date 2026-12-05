@@ -3,6 +3,7 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
 
 require_role('bacsi');
 
@@ -85,6 +86,8 @@ try {
                 }
                 $cancelQueueStmt->close();
             }
+
+            notifyAppointmentCancelled($conn, (int)$maLichKham, 'bacsi', $lyDo);
 
             $conn->commit();
 

@@ -821,6 +821,8 @@
                                 <label class="form-label">Loại</label>
                                 <select class="form-select" id="typeFilter">
                                     <option value="">Tất cả loại</option>
+                                    <option value="Duyệt hủy ca">Duyệt hủy ca</option>
+                                    <option value="Cập nhật lịch">Cập nhật lịch</option>
                                     <option value="Nghỉ phép">Nghỉ phép</option>
                                     <option value="Hủy nghỉ">Hủy nghỉ</option>
                                     <option value="Cấp lại mật khẩu">Cấp lại mật khẩu</option>
@@ -1567,8 +1569,17 @@
         }
 
         function renderLeaveNotification(notif, isUnread) {
-            const typeClass = notif.loai === 'Nghỉ phép' ? 'leave' : 'cancel';
-            const icon = notif.loai === 'Nghỉ phép' ? 'fa-calendar-plus' : 'fa-calendar-times';
+            const isShiftCancel = notif.loai === 'Duyệt hủy ca';
+            const isScheduleUpdate = notif.loai === 'Cập nhật lịch';
+            const typeClass = (notif.loai === 'Nghỉ phép' || isScheduleUpdate) ? 'leave' : 'cancel';
+            const icon = isShiftCancel
+                ? 'fa-user-check'
+                : isScheduleUpdate
+                    ? 'fa-calendar-check'
+                    : notif.loai === 'Nghỉ phép'
+                        ? 'fa-calendar-plus'
+                        : 'fa-calendar-times';
+            const dateDisplay = notif.cancelShiftDate || notif.ngayNghi || null;
 
             return `
                 <div class="notification-item ${isUnread ? 'unread' : ''}" onclick="markAsRead(${notif.maThongBao})">
@@ -1588,17 +1599,27 @@
                             <i class="fas fa-user-md"></i>
                             <span>${notif.tenNguoiGui}</span>
                         </div>
+                        ${dateDisplay ? `
                         <div class="notification-detail">
                             <i class="fas fa-calendar"></i>
-                            <span>${notif.ngayNghi || 'N/A'}</span>
-                        </div>
+                            <span>${dateDisplay}</span>
+                        </div>` : ''}
                         ${notif.tenCa ? `
                         <div class="notification-detail">
                             <i class="fas fa-clock"></i>
                             <span>${notif.tenCa}</span>
                         </div>` : ''}
+                        ${isShiftCancel && notif.cancelShiftStatus ? `
+                        <div class="notification-detail">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Trạng thái: ${notif.cancelShiftStatus}</span>
+                        </div>` : ''}
                     </div>
                     <div class="notification-actions" onclick="event.stopPropagation()">
+                        ${isShiftCancel ? `
+                        <a class="btn-notif-action" style="background:var(--primary-blue);color:#fff;text-decoration:none;" href="quan-ly-lich-bieu.html#shift-cancel">
+                            <i class="fas fa-external-link-alt"></i> Xét duyệt hủy ca
+                        </a>` : ''}
                         <button class="btn-notif-action btn-delete" onclick="deleteNotification(${notif.maThongBao})">
                             <i class="fas fa-trash"></i> Xóa
                         </button>

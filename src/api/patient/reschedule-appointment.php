@@ -67,10 +67,6 @@ try {
         throw new Exception('Không thể đổi lịch sang ngày trong quá khứ');
     }
 
-    if (!isDefaultWorkingScheduleDate($ngayKham)) {
-        throw new Exception('Bác sĩ mặc định nghỉ vào Chủ nhật');
-    }
-
     $conn->begin_transaction();
 
     $stmt = $conn->prepare("
@@ -135,6 +131,12 @@ try {
 
     if ($appointment['ngayKham'] === $ngayKham && (int)$appointment['maCa'] === $maCa && (int)$appointment['maSuat'] === $maSuat) {
         throw new Exception('Lịch mới phải khác lịch hiện tại');
+    }
+
+    $shiftAvailability = getDoctorShiftAvailability($conn, (string)$appointment['maBacSi'], $ngayKham, $maCa);
+    if (!$shiftAvailability['working']) {
+        $offMsg = $shiftAvailability['reason'] ?: 'Bác sĩ không có lịch khám trong ca này';
+        throw new Exception($offMsg . '. Vui lòng chọn ngày hoặc ca khác!');
     }
 
     $selectedSlot = getSlotRowById($conn, $maSuat, $ngayKham);

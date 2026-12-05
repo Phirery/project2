@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/notification-events.php';
 
 require_role('quantri');
 
@@ -108,15 +109,8 @@ try {
     $stmt->execute();
     $stmt->close();
     
-    // Cập nhật thông báo admin (trigger sẽ tự động làm điều này, nhưng để chắc chắn)
-    $stmt = $conn->prepare("
-        UPDATE thongbaoadmin
-        SET trangThai = ?, thoiGianXuLy = NOW()
-        WHERE maYeuCau = ?
-    ");
-    $stmt->bind_param("si", $newStatus, $requestId);
-    $stmt->execute();
-    $stmt->close();
+    // Cập nhật thông báo admin (thay thế trigger after_doimatkhau_update)
+    syncAdminPasswordResetStatus($conn, (int)$requestId, $newStatus);
     
     $conn->commit();
     echo json_encode(['success' => true, 'message' => $message]);
