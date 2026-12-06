@@ -2,7 +2,7 @@
     'use strict';
 
     const DEFAULT_DB_AVATAR_KEY = 'samples/paper.png';
-    const SIDEBAR_HTML_CACHE_KEY = 'eden_sidebar_html_admin_v1';
+    const SIDEBAR_HTML_CACHE_KEY = 'eden_sidebar_html_admin_v2';
     const ADMIN_PROFILE_CACHE_KEY = 'eden_admin_profile_v1';
 
     function readSessionCache(key) {
@@ -319,6 +319,7 @@
             'quan-ly-khoa.html': '<i class="fas fa-hospital me-2"></i>Quản Lý Khoa',
             'quan-ly-benh-nhan.html': '<i class="fas fa-user-injured me-2"></i>Quản Lý Bệnh Nhân',
             'quan-ly-bac-si.html': '<i class="fas fa-user-md me-2"></i>Quản Lý Bác Sĩ',
+            'quan-ly-nhan-vien.html': '<i class="fas fa-user-nurse me-2"></i>Quản Lý Nhân Viên',
             'quan-ly-tai-khoan.html': '<i class="fas fa-users-cog me-2"></i>Quản Lý Tài Khoản',
             'quan-ly-lien-he.html': '<i class="fas fa-envelope me-2"></i>Quản Lý Liên Hệ',
             'thong-ke.html': '<i class="fas fa-chart-bar me-2"></i>Thống Kê',

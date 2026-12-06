@@ -46,7 +46,7 @@ php tools/gen-api-index.php --write
 
 <!-- API-INDEX:START -->
 
-_Total endpoints indexed: **179**._
+_Total endpoints indexed: **183**._
 
 ### Auth (`api/auth/`) (7)
 
@@ -154,7 +154,7 @@ _Total endpoints indexed: **179**._
 | `staff/search-patient.php` | `GET` | perm: `reception.checkin` | `q` | `benhnhan`, `nguoidung`, `lichkham`, `bacsi` (+3) | Search patient |
 | `staff/update-paraclinical-queue-status.php` | `POST` | perm: `cls.xet_nghiem.perform, cls.cdha.perform +1` | `maHangDoiDichVu`, `action` | `hangdoi_dichvu`, `chi_dinh_chi_tiet` | Update CLS service queue status |
 
-### Admin (`api/admin/`) (79)
+### Admin (`api/admin/`) (83)
 
 | Endpoint | Method | Auth / Role | Params | Tables | Description |
 |---|---|---|---|---|---|
@@ -170,6 +170,7 @@ _Total endpoints indexed: **179**._
 | `admin/create-package.php` | `POST` | role: `quantri` | `tenGoi`, `moTa`, `gia`, `isActive` | `goikham` | Create package |
 | `admin/create-patient.php` | `POST` | role: `quantri` | `tenBenhNhan`, `soDienThoai`, `email`, `ngaySinh`, `gioiTinh` (+3) | `nguoidung`, `benhnhan` | Create patient |
 | `admin/create-specialty.php` | `POST` | role: `quantri` | `tenChuyenKhoa`, `maKhoa`, `moTa` | `khoa`, `chuyenkhoa` | Create specialty |
+| `admin/create-staff.php` | `POST` | role: `quantri` | `tenNhanVien`, `soDienThoai`, `email`, `tenDangNhap`, `matKhau` (+5) | `nhanvien_nhom_quyen`, `nguoidung`, `nhanvien`, `nhanvien_gan_nhom_quyen` | Create staff |
 | `admin/delete-admin-notification.php` | `POST` | role: `quantri` | `maThongBao` | `thongbaoadmin` | Delete admin notification |
 | `admin/delete-appointment.php` | `POST` | role: `quantri` | `maLichKham`, `lyDo`, `deleteReason` | `lichkham` | Delete appointment |
 | `admin/delete-department.php` | `POST` | role: `quantri` | `maKhoa` | `khoa` | Delete department |
@@ -179,6 +180,7 @@ _Total endpoints indexed: **179**._
 | `admin/delete-patient.php` | `POST` | role: `quantri` | `maBenhNhan`, `deleteReason`, `lyDo` | `benhnhan`, `nguoidung`, `lichkham` | Delete patient |
 | `admin/delete-read-admin-notifications.php` | `GET` | role: `quantri` | — | `thongbaoadmin` | Delete read admin notifications |
 | `admin/delete-specialty.php` | `POST` | role: `quantri` | `maChuyenKhoa` | `chuyenkhoa`, `bacsi` | Delete specialty |
+| `admin/delete-staff.php` | `POST` | role: `quantri` | `maNhanVien`, `deleteReason`, `lyDo` | `nhanvien`, `nguoidung`, `nhanvien_gan_nhom_quyen` | Delete staff |
 | `admin/department-stats.php` | `GET` | role: `quantri` | — | `khoa`, `chuyenkhoa`, `bacsi` | Department stats |
 | `admin/doctor-stats.php` | `GET` | role: `quantri` | — | `bacsi`, `chuyenkhoa` | Doctor stats |
 | `admin/export-csv.php` | `GET` | role: `quantri` | `filter`, `dateFrom`, `dateTo` | `lichkham`, `benhnhan`, `bacsi`, `chuyenkhoa` (+1) | Export statistics/data to CSV |
@@ -193,6 +195,7 @@ _Total endpoints indexed: **179**._
 | `admin/get-all-doctors.php` | `GET` | role: `quantri` | — | `bacsi`, `chuyenkhoa`, `khoa`, `nguoidung` | Get all doctors |
 | `admin/get-all-patients.php` | `GET` | role: `quantri` | — | `benhnhan`, `nguoidung` | Get all patients |
 | `admin/get-all-specialties.php` | `GET` | role: `quantri` | `maKhoa` | `chuyenkhoa` | Get all specialties |
+| `admin/get-all-staff.php` | `GET` | role: `quantri` | — | `nhanvien_nhom_quyen`, `nhanvien_nhom_quyen_chitiet`, `nhanvien_quyen`, `nhanvien` (+2) | Get all staff |
 | `admin/get-appointments.php` | `GET` | Public | — | `lichkham`, `benhnhan`, `bacsi`, `chuyenkhoa` (+4) | Get appointments |
 | `admin/get-departments-detail.php` | `GET` | role: `quantri` | — | `khoa`, `chuyenkhoa` | Get departments detail |
 | `admin/get-departments.php` | `GET` | role: `quantri` | — | `khoa` | Get departments |
@@ -236,7 +239,8 @@ _Total endpoints indexed: **179**._
 | `admin/update-patient.php` | `POST` | role: `quantri` | `maBenhNhan`, `tenBenhNhan`, `soDienThoai`, `email`, `ngaySinh` (+4) | `benhnhan`, `nguoidung` | Update patient |
 | `admin/update-slot-preset.php` | `POST` | role: `quantri` | `durationMinutes`, `effectiveFrom` | — | Update doctor slot duration preset |
 | `admin/update-specialty.php` | `POST` | role: `quantri` | `maChuyenKhoa`, `tenChuyenKhoa`, `maKhoa`, `oldMaKhoa`, `moTa` | `chuyenkhoa`, `bacsi` | Update specialty |
-| `admin/upload-avatar.php` | `POST` | role: `quantri` | `avatar` | — | Upload avatar |
+| `admin/update-staff.php` | `POST` | role: `quantri` | `maNhanVien`, `tenNhanVien`, `soDienThoai`, `email`, `tenDangNhap` (+6) | `nhanvien_nhom_quyen`, `nhanvien`, `nguoidung`, `nhanvien_gan_nhom_quyen` | Update staff |
+| `admin/upload-avatar.php` | `POST` | role: `quantri` | `avatar`, `scope` | — | Upload avatar |
 
 ### User Profile & Account (`api/user/`) (12)
 

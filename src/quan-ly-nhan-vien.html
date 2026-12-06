@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Nhân Viên</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="favicon.ico">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link id="sidebar-admin-css" rel="stylesheet" href="assets/css/sidebar-admin.css">
+    <link rel="stylesheet" href="assets/css/admin-summary.css">
+    <style>
+        .summary-chip.total {
+            background: rgba(74, 144, 226, 0.12);
+            border-color: rgba(74, 144, 226, 0.30);
+        }
+
+        .summary-chip.active-staff {
+            background: #D1FAE5;
+            border-color: #A7F3D0;
+        }
+
+        .summary-chip.active-staff i {
+            color: #065F46;
+        }
+
+        .summary-chip.locked-staff {
+            background: #F8D7DA;
+            border-color: #F1AEB5;
+        }
+
+        .summary-chip.locked-staff i {
+            color: #721C24;
+        }
+
+        .summary-chip.filtered {
+            background: #F1F5F9;
+            border-color: var(--border-color);
+        }
+
+        .summary-chip .summary-value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .filter-section {
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .filter-section h5 {
+            color: var(--primary-blue-dark);
+            margin-bottom: 16px;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .table-section {
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table-header h5 {
+            color: var(--text-primary);
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .btn-add {
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+
+        .btn-add:hover {
+            background: var(--primary-blue-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-add:focus-visible,
+        .btn-submit:focus-visible,
+        .btn-neutral:focus-visible,
+        .btn-danger-solid:focus-visible {
+            outline: 2px solid var(--primary-blue);
+            outline-offset: 2px;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead th {
+            background: #F1F5F9;
+            color: #475569;
+            font-weight: 600;
+            padding: 13px 14px;
+            border: none;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        .custom-table tbody tr {
+            background: #FFFFFF;
+            border-bottom: 1px solid #EDF2F7;
+            transition: background-color 0.15s ease;
+        }
+
+        .custom-table tbody tr:hover {
+            background: #F8FAFC;
+        }
+
+        .custom-table tbody td {
+            padding: 14px;
+            vertical-align: middle;
+        }
+
+        .staff-row-main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .staff-row-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            object-fit: cover;
+            flex-shrink: 0;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: var(--primary-blue);
+        }
+
+        .staff-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.35;
+        }
+
+        .staff-code {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .role-badges-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #E3F2FD;
+            color: #084298;
+            border: 1px solid #B6D4FE;
+            white-space: nowrap;
+        }
+
+        .role-pill.is-demo {
+            background: #FEF3C7;
+            color: #92400E;
+            border-color: #FDE68A;
+        }
+
+        .role-pill.is-empty {
+            background: #F1F5F9;
+            color: #475569;
+            border-color: #CBD5E1;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-badge.is-active {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .status-badge.is-locked {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .contact-phone {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .contact-email {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            word-break: break-word;
+        }
+
+        .state-box {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-secondary);
+        }
+
+        .state-box-icon {
+            font-size: 2.5rem;
+            color: #CBD5E1;
+            margin-bottom: 12px;
+        }
+
+        .state-box.is-error {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-radius: 10px;
+            padding: 28px 20px;
+            color: #991B1B;
+        }
+
+        .state-box.is-error .state-box-icon {
+            color: #DC2626;
+        }
+
+        .modal-content {
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-header {
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            border-radius: 13px 13px 0 0;
+            padding: 18px 24px;
+            border-bottom: none;
+        }
+
+        .modal-header.is-danger {
+            background: #DC3545;
+        }
+
+        .modal-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            background: var(--light-bg);
+            border-radius: 0 0 13px 13px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 40px;
+            border: 1.5px solid #DDE4EE;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.15);
+            outline: none;
+        }
+
+        .btn-submit {
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            padding: 10px 22px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background: var(--primary-blue-dark);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .btn-neutral {
+            background: #F1F5F9;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-neutral:hover {
+            background: #E2E8F0;
+        }
+
+        .btn-danger-solid {
+            background: #DC3545;
+            color: #FFFFFF;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-danger-solid:hover:not(:disabled) {
+            background: #BB2D3B;
+        }
+
+        .avatar-picker {
+            border: 1px dashed #CBD5E1;
+            border-radius: 10px;
+            padding: 14px;
+            background: var(--light-bg);
+        }
+
+        .avatar-preview-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .avatar-preview {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+            border: 2px solid var(--border-color);
+        }
+
+        .avatar-fallback {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .role-checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
+        }
+
+        .role-option-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            background: #FFFFFF;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .role-option-card:hover {
+            border-color: var(--primary-blue);
+            background: #F8FBFF;
+        }
+
+        .role-option-card.is-selected {
+            border-color: var(--primary-blue);
+            background: var(--primary-blue-light);
+        }
+
+        .role-option-card input[type="checkbox"] {
+            margin-top: 3px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .role-option-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .role-option-desc {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            line-height: 1.4;
+        }
+
+        .staff-detail-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .staff-detail-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #FFFFFF;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--primary-blue);
+        }
+
+        .staff-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+
+        .staff-detail-item {
+            background: var(--light-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .staff-detail-label {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .staff-detail-value {
+            color: var(--text-primary);
+            font-weight: 600;
+            word-break: break-word;
+            font-size: 0.92rem;
+        }
+
+        .perm-list-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .perm-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .target-summary-box {
+            background: var(--light-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+        }
+
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .pagination {
+            margin: 0;
+        }
+
+        .page-link {
+            color: var(--primary-blue-dark);
+            border: 1px solid var(--border-color);
+            margin: 0 2px;
+            border-radius: 6px;
+        }
+
+        .page-link:hover {
+            background: var(--primary-blue-light);
+            color: var(--primary-blue-dark);
+        }
+
+        .page-item.active .page-link {
+            background: var(--primary-blue);
+            border-color: var(--primary-blue);
+            color: #FFFFFF;
+        }
+
+        @media (max-width: 768px) {
+            .table-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn-add {
+                justify-content: center;
+                width: 100%;
+            }
+
+            .custom-table {
+                font-size: 0.86rem;
+            }
+
+            .custom-table thead th,
+            .custom-table tbody td {
+                padding: 10px 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="sidebar-placeholder"></div>
+
+    <div id="page-content" style="display:none;">
+        <!-- Summary -->
+        <div class="summary-bar" aria-label="Tổng quan nhân viên">
+            <div class="summary-chip total is-clickable" onclick="quickFilterStatus('all')">
+                <i class="fas fa-user-nurse text-primary"></i>
+                <span class="summary-label">Tổng nhân viên</span>
+                <span class="summary-value" id="totalStaff">0</span>
+            </div>
+            <div class="summary-chip active-staff is-clickable" onclick="quickFilterStatus('Hoạt Động')">
+                <i class="fas fa-check-circle"></i>
+                <span class="summary-label">Đang hoạt động</span>
+                <span class="summary-value" id="activeStaff">0</span>
+            </div>
+            <div class="summary-chip locked-staff is-clickable" onclick="quickFilterStatus('Khóa')">
+                <i class="fas fa-lock"></i>
+                <span class="summary-label">Đang bị khóa</span>
+                <span class="summary-value" id="lockedStaff">0</span>
+            </div>
+            <div class="summary-chip filtered">
+                <i class="fas fa-filter text-secondary"></i>
+                <span class="summary-label">Đang hiển thị</span>
+                <span class="summary-value" id="filteredStaffCount">0</span>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <h5><i class="fas fa-filter me-2"></i>Bộ lọc tìm kiếm</h5>
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4 col-md-6">
+                    <label class="form-label" for="filterSearch">Tìm kiếm</label>
+                    <div class="filter-control-wrap">
+                        <input type="text" class="form-control" id="filterSearch" placeholder="Tên, mã NV, SĐT, email, tên đăng nhập...">
+                        <button type="button" class="filter-clear-btn" aria-label="Xóa từ khóa tìm kiếm nhân viên">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label" for="filterRole">Nhóm quyền</label>
+                    <div class="filter-control-wrap is-select">
+                        <select class="form-select" id="filterRole">
+                            <option value="">Tất cả nhóm quyền</option>
+                        </select>
+                        <button type="button" class="filter-clear-btn" aria-label="Xóa lọc nhóm quyền">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label" for="filterStatus">Trạng thái</label>
+                    <div class="filter-control-wrap is-select">
+                        <select class="form-select" id="filterStatus">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Hoạt Động">Hoạt Động</option>
+                            <option value="Khóa">Khóa</option>
+                        </select>
+                        <button type="button" class="filter-clear-btn" aria-label="Xóa lọc trạng thái">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label" for="filterGender">Giới tính</label>
+                    <div class="filter-control-wrap is-select">
+                        <select class="form-select" id="filterGender">
+                            <option value="">Tất cả</option>
+                            <option value="nam">Nam</option>
+                            <option value="nu">Nữ</option>
+                        </select>
+                        <button type="button" class="filter-clear-btn" aria-label="Xóa lọc giới tính">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div class="table-section">
+            <div class="table-header">
+                <h5><i class="fas fa-users me-2 text-primary"></i>Danh sách nhân viên</h5>
+                <button type="button" class="btn-add" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i>
+                    <span>Thêm nhân viên</span>
+                </button>
+            </div>
+
+            <div id="loadingIndicator" class="state-box" style="display: none;">
+                <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+                <p class="mt-3 mb-0">Đang tải danh sách nhân viên...</p>
+            </div>
+
+            <div id="errorState" class="state-box is-error" style="display: none;">
+                <div class="state-box-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <h6 class="fw-bold mb-1">Không thể tải danh sách nhân viên</h6>
+                <p class="mb-3 small" id="errorStateMessage">Đã xảy ra lỗi kết nối đến máy chủ.</p>
+                <button type="button" class="btn-submit" onclick="loadStaff()">
+                    <i class="fas fa-redo me-1"></i>Thử lại
+                </button>
+            </div>
+
+            <div id="emptyState" class="state-box" style="display: none;">
+                <div class="state-box-icon"><i class="fas fa-user-nurse"></i></div>
+                <h6 class="fw-bold text-dark mb-1" id="emptyStateTitle">Chưa có nhân viên nào</h6>
+                <p class="mb-3 small" id="emptyStateDesc">Hãy thêm nhân viên mới để phân quyền và bắt đầu vận hành phòng khám.</p>
+                <button type="button" class="btn-neutral me-2" id="emptyResetBtn" style="display: none;" onclick="resetFilters()">
+                    <i class="fas fa-eraser me-1"></i>Xóa bộ lọc
+                </button>
+                <button type="button" class="btn-add" id="emptyAddBtn" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i><span>Thêm nhân viên</span>
+                </button>
+            </div>
+
+            <div id="tableContainer" style="display: none;">
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">Nhân viên</th>
+                                <th style="width: 24%;">Nhóm quyền</th>
+                                <th style="width: 22%;">Liên hệ</th>
+                                <th style="width: 14%;">Ngày vào làm</th>
+                                <th style="width: 11%;">Trạng thái</th>
+                                <th style="width: 5%; text-align: center;"><span class="visually-hidden">Thao tác</span><i class="fas fa-gear" aria-hidden="true"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-container">
+                    <div class="text-muted small tabular-nums" id="recordInfo">Hiển thị 0 - 0 của 0 nhân viên</div>
+                    <nav aria-label="Phân trang danh sách nhân viên">
+                        <ul class="pagination" id="paginationContainer"></ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Staff Modal -->
+    <div class="modal fade" id="staffModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Thêm nhân viên mới</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <form id="staffForm" novalidate>
+                    <div class="modal-body">
+                        <input type="hidden" id="staffCode">
+                        <input type="hidden" id="staffAvatarCurrent">
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="staffName">Họ và tên <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="staffName" maxlength="100" placeholder="VD: Nguyễn Văn A" required>
+                                <div class="invalid-feedback" id="staffNameError">Vui lòng nhập họ tên nhân viên (2–100 ký tự).</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="staffPhone">Số điện thoại <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="staffPhone" maxlength="11" placeholder="VD: 0901234567" required>
+                                <div class="invalid-feedback" id="staffPhoneError">Số điện thoại phải gồm 10 hoặc 11 chữ số.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="staffEmail">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="staffEmail" maxlength="100" placeholder="email@edenhealth.vn" required>
+                                <div class="invalid-feedback" id="staffEmailError">Vui lòng nhập địa chỉ email hợp lệ.</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="staffGender">Giới tính</label>
+                                <select class="form-select" id="staffGender">
+                                    <option value="">-- Chọn --</option>
+                                    <option value="nam">Nam</option>
+                                    <option value="nu">Nữ</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="staffStartDate">Ngày vào làm</label>
+                                <input type="date" class="form-control" id="staffStartDate">
+                                <div class="invalid-feedback" id="staffStartDateError">Ngày vào làm không hợp lệ.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label" for="staffUsername">Tên đăng nhập <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="staffUsername" maxlength="50" placeholder="VD: letan_lan" required>
+                                <div class="invalid-feedback" id="staffUsernameError">Tên đăng nhập dài 3–50 ký tự (chữ cái, số, ., _, -).</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="staffPassword">Mật khẩu <span class="text-danger" id="passwordRequired">*</span></label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="staffPassword" placeholder="Tối thiểu 6 ký tự">
+                                    <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="Hiện hoặc ẩn mật khẩu">
+                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <div class="invalid-feedback d-block" id="staffPasswordError" style="display: none !important;"></div>
+                                <small class="text-muted" id="passwordHelpText">Mật khẩu tối thiểu 6 ký tự.</small>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label" for="staffAvatarFile">Ảnh đại diện</label>
+                                <div class="avatar-picker">
+                                    <div class="avatar-preview-wrap">
+                                        <img id="staffAvatarPreviewImg" class="avatar-preview" alt="Xem trước ảnh đại diện">
+                                        <div id="staffAvatarFallback" class="avatar-fallback">NV</div>
+                                        <div class="text-muted small">JPG, PNG, WEBP, GIF — tối đa 5MB. Để trống nếu giữ nguyên.</div>
+                                    </div>
+                                    <input type="file" class="form-control" id="staffAvatarFile" accept="image/jpeg,image/png,image/webp,image/gif">
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">Nhóm quyền công tác <span class="text-danger">*</span></label>
+                                <div class="role-checkbox-grid" id="roleCheckboxGrid"></div>
+                                <div class="text-danger small mt-1" id="roleSelectionError" style="display: none;">
+                                    Vui lòng chọn ít nhất một nhóm quyền công tác cho nhân viên.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-neutral" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn-submit" id="saveStaffBtn">
+                            <i class="fas fa-save me-2"></i>Lưu thông tin
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Staff Modal -->
+    <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewModalTitle">Thông tin chi tiết nhân viên</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body" id="viewModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-neutral" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn-submit" id="viewToEditBtn">
+                        <i class="fas fa-edit me-2"></i>Chỉnh sửa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lock Account Modal -->
+    <div class="modal fade" id="lockReasonModal" tabindex="-1" aria-labelledby="lockModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header is-danger">
+                    <h5 class="modal-title" id="lockModalTitle"><i class="fas fa-lock me-2"></i>Khóa tài khoản nhân viên</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="lockTargetUserId">
+                    <div class="target-summary-box" id="lockTargetSummary"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="lockReasonInput">Lý do khóa tài khoản</label>
+                        <textarea class="form-control" id="lockReasonInput" rows="3" placeholder="Nhập lý do khóa tài khoản..."></textarea>
+                        <small class="text-muted">Nếu để trống, hệ thống sẽ dùng lý do mặc định.</small>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="lockNotifyEmail" checked>
+                        <label class="form-check-label" for="lockNotifyEmail">
+                            Gửi email thông báo cho nhân viên
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-neutral" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn-danger-solid" id="confirmLockBtn" onclick="submitLockAccount()">
+                        <i class="fas fa-lock me-2"></i>Xác nhận khóa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unlock Account Modal -->
+    <div class="modal fade" id="unlockConfirmModal" tabindex="-1" aria-labelledby="unlockModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="unlockModalTitle"><i class="fas fa-unlock me-2"></i>Mở khóa tài khoản nhân viên</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="unlockTargetUserId">
+                    <div class="target-summary-box" id="unlockTargetSummary"></div>
+                    <p class="small text-secondary mb-3">Tài khoản sau khi mở khóa có thể đăng nhập lại và sử dụng các nhóm quyền đã được gán.</p>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="unlockNotifyEmail" checked>
+                        <label class="form-check-label" for="unlockNotifyEmail">
+                            Gửi email thông báo cho nhân viên
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-neutral" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn-submit" id="confirmUnlockBtn" onclick="submitUnlockAccount()">
+                        <i class="fas fa-unlock me-2"></i>Xác nhận mở khóa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Staff Confirmation Modal -->
+    <div class="modal fade" id="deleteStaffModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header is-danger">
+                    <h5 class="modal-title" id="deleteModalTitle"><i class="fas fa-trash-alt me-2"></i>Xác nhận xóa nhân viên</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="deleteTargetStaffCode">
+                    <div class="alert alert-danger py-2 px-3 small mb-3">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        Tài khoản sẽ bị khóa vĩnh viễn, thu hồi toàn bộ nhóm quyền và ẩn khỏi danh sách nhân viên. Dữ liệu lịch sử khám/chứng từ vẫn được giữ nguyên.
+                    </div>
+                    <div class="target-summary-box" id="deleteTargetSummary"></div>
+                    <div>
+                        <label class="form-label" for="deleteReasonInput">Lý do xóa (tùy chọn)</label>
+                        <textarea class="form-control" id="deleteReasonInput" rows="2" maxlength="255" placeholder="VD: Nhân viên đã nghỉ việc..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-neutral" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn-danger-solid" id="confirmDeleteBtn" onclick="submitDeleteStaff()">
+                        <i class="fas fa-trash-alt me-2"></i>Xác nhận xóa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/api-config.js"></script>
+    <script src="assets/js/config-admin.js"></script>
+    <script src="assets/js/sidebar-admin.js"></script>
+    <script src="assets/js/admin-summary.js"></script>
+    <script src="assets/js/admin-page-helper.js"></script>
+    <script>
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        let allStaff = [];
+        let filteredStaff = [];
+        let roleCatalog = [];
+        let pendingAvatarFile = null;
+        let avatarPreviewObjectUrl = null;
+        let searchFilterTimer = null;
+        let statusQuickMode = 'all';
+        let viewingStaffCode = '';
+
+        const DEFAULT_DB_AVATAR_KEY = 'samples/paper.png';
+        const DEFAULT_LOCK_REASON = 'Vi phạm chính sách sử dụng của hệ thống.';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.AdminSummary?.init?.();
+            loadStaff();
+
+            document.getElementById('staffForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('staffAvatarFile').addEventListener('change', handleAvatarChange);
+            document.getElementById('filterSearch').addEventListener('input', triggerRealtimeFilter);
+            document.getElementById('filterRole').addEventListener('change', applyFilters);
+            document.getElementById('filterStatus').addEventListener('change', () => {
+                statusQuickMode = document.getElementById('filterStatus').value || 'all';
+                applyFilters();
+            });
+            document.getElementById('filterGender').addEventListener('change', applyFilters);
+
+            document.getElementById('staffName').addEventListener('input', () => {
+                clearFieldError('staffName');
+                const currentUrl = document.getElementById('staffAvatarCurrent').value || '';
+                renderAvatarPreview(currentUrl, document.getElementById('staffName').value);
+            });
+            ['staffPhone', 'staffEmail', 'staffUsername', 'staffStartDate', 'staffPassword'].forEach((id) => {
+                document.getElementById(id).addEventListener('input', () => clearFieldError(id));
+            });
+
+            document.getElementById('togglePasswordBtn').addEventListener('click', togglePasswordVisibility);
+            document.getElementById('viewToEditBtn').addEventListener('click', handleSwitchViewToEdit);
+
+            document.getElementById('staffModal').addEventListener('hidden.bs.modal', () => {
+                pendingAvatarFile = null;
+                document.getElementById('staffAvatarFile').value = '';
+                clearAvatarPreviewObjectUrl();
+                clearAllValidationErrors();
+            });
+        });
+
+        function esc(value) {
+            return escapeHtml(String(value ?? ''));
+        }
+
+        function hasCustomAvatar(avatarUrl) {
+            return typeof avatarUrl === 'string' && avatarUrl.trim() !== '' && !avatarUrl.includes(DEFAULT_DB_AVATAR_KEY);
+        }
+
+        function getInitials(name, fallback = 'NV') {
+            if (!name) return fallback;
+            const parts = String(name).trim().split(/\s+/).filter(Boolean);
+            if (!parts.length) return fallback;
+            if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        function clearAvatarPreviewObjectUrl() {
+            if (avatarPreviewObjectUrl) {
+                URL.revokeObjectURL(avatarPreviewObjectUrl);
+                avatarPreviewObjectUrl = null;
+            }
+        }
+
+        function renderAvatarMarkup(staff, sizeClass = 'staff-row-avatar') {
+            const safeName = esc(staff.tenNhanVien || 'Nhân viên');
+            if (hasCustomAvatar(staff.avatar)) {
+                return `<img class="${sizeClass}" src="${esc(staff.avatar)}" alt="Avatar ${safeName}">`;
+            }
+            return `<span class="${sizeClass}" aria-hidden="true">${esc(getInitials(staff.tenNhanVien))}</span>`;
+        }
+
+        function renderAvatarPreview(avatarUrl = '', name = '') {
+            const imgEl = document.getElementById('staffAvatarPreviewImg');
+            const fallbackEl = document.getElementById('staffAvatarFallback');
+            const fallbackText = getInitials(name || document.getElementById('staffName').value || 'NV');
+
+            if (pendingAvatarFile) {
+                clearAvatarPreviewObjectUrl();
+                avatarPreviewObjectUrl = URL.createObjectURL(pendingAvatarFile);
+                imgEl.src = avatarPreviewObjectUrl;
+                imgEl.style.display = 'inline-block';
+                fallbackEl.style.display = 'none';
+                return;
+            }
+
+            clearAvatarPreviewObjectUrl();
+            if (hasCustomAvatar(avatarUrl)) {
+                imgEl.src = avatarUrl;
+                imgEl.style.display = 'inline-block';
+                fallbackEl.style.display = 'none';
+            } else {
+                imgEl.removeAttribute('src');
+                imgEl.style.display = 'none';
+                fallbackEl.textContent = fallbackText;
+                fallbackEl.style.display = 'inline-flex';
+            }
+        }
+
+        function handleAvatarChange(event) {
+            const file = event.target.files?.[0];
+            const currentUrl = document.getElementById('staffAvatarCurrent').value || '';
+            const currentName = document.getElementById('staffName').value;
+
+            if (!file) {
+                pendingAvatarFile = null;
+                renderAvatarPreview(currentUrl, currentName);
+                return;
+            }
+
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            const maxBytes = 5 * 1024 * 1024;
+
+            if (!allowedTypes.includes(file.type)) {
+                showAlert('error', 'Avatar chỉ chấp nhận JPG, PNG, WEBP hoặc GIF.');
+                event.target.value = '';
+                pendingAvatarFile = null;
+                renderAvatarPreview(currentUrl, currentName);
+                return;
+            }
+
+            if (file.size > maxBytes) {
+                showAlert('error', 'Ảnh đại diện không được vượt quá 5MB.');
+                event.target.value = '';
+                pendingAvatarFile = null;
+                renderAvatarPreview(currentUrl, currentName);
+                return;
+            }
+
+            pendingAvatarFile = file;
+            renderAvatarPreview('', currentName);
+        }
+
+        async function uploadStaffAvatar(file) {
+            const formData = new FormData();
+            formData.append('avatar', file);
+            formData.append('scope', 'staff');
+
+            const response = await fetch(`${API_BASE_ADMIN}/upload-avatar.php`, {
+                method: 'POST',
+                credentials: 'include',
+                body: formData
+            });
+            return response.json();
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('staffPassword');
+            const icon = document.querySelector('#togglePasswordBtn i');
+            if (!input || !icon) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+
+        function formatGenderLabel(gender) {
+            if (gender === 'nam') return 'Nam';
+            if (gender === 'nu') return 'Nữ';
+            return 'Chưa cập nhật';
+        }
+
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return 'Chưa cập nhật';
+            const parts = String(dateStr).split('-');
+            if (parts.length !== 3) return esc(dateStr);
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function showState(mode, errorMessage = '') {
+            document.getElementById('loadingIndicator').style.display = mode === 'loading' ? 'block' : 'none';
+            document.getElementById('errorState').style.display = mode === 'error' ? 'block' : 'none';
+            document.getElementById('emptyState').style.display = mode === 'empty' ? 'block' : 'none';
+            document.getElementById('tableContainer').style.display = mode === 'table' ? 'block' : 'none';
+
+            if (mode === 'error') {
+                document.getElementById('errorStateMessage').textContent = errorMessage || 'Không thể tải dữ liệu từ máy chủ.';
+            }
+        }
+
+        async function loadStaff() {
+            showState('loading');
+
+            try {
+                const response = await fetch(`${API_BASE_ADMIN}/get-all-staff.php`, {
+                    credentials: 'include'
+                });
+                const payload = await response.json();
+
+                if (!response.ok || !payload.success) {
+                    const errMsg = payload.message || 'Không thể tải danh sách nhân viên.';
+                    handleSessionExpired(errMsg);
+                    showState('error', errMsg);
+                    return;
+                }
+
+                allStaff = Array.isArray(payload.data) ? payload.data : [];
+                roleCatalog = Array.isArray(payload.roles) ? payload.roles : [];
+
+                updateSummaryMetrics(payload.stats || {});
+                populateRoleFilter();
+                renderRoleCheckboxGrid([]);
+                applyFilters();
+            } catch (error) {
+                console.error('Error loading staff:', error);
+                handleSessionExpired('fetch_failed');
+                showState('error', 'Lỗi kết nối đến máy chủ. Vui lòng thử lại.');
+            }
+        }
+
+        function updateSummaryMetrics(stats) {
+            const total = Number(stats.total ?? allStaff.length);
+            const active = Number(stats.active ?? allStaff.filter(s => s.trangThai === 'Hoạt Động').length);
+            const locked = Number(stats.locked ?? allStaff.filter(s => s.trangThai === 'Khóa').length);
+
+            document.getElementById('totalStaff').textContent = total.toLocaleString('vi-VN');
+            document.getElementById('activeStaff').textContent = active.toLocaleString('vi-VN');
+            document.getElementById('lockedStaff').textContent = locked.toLocaleString('vi-VN');
+        }
+
+        function populateRoleFilter() {
+            const select = document.getElementById('filterRole');
+            const currentVal = select.value;
+
+            const options = ['<option value="">Tất cả nhóm quyền</option>'];
+            roleCatalog.forEach((role) => {
+                options.push(`<option value="${esc(role.maNhomQuyen)}">${esc(role.tenNhomQuyen)}</option>`);
+            });
+            options.push('<option value="unassigned">Chưa gán quyền</option>');
+
+            select.innerHTML = options.join('');
+            if (currentVal && Array.from(select.options).some(opt => opt.value === currentVal)) {
+                select.value = currentVal;
+            }
+            window.AdminSummary?.refreshClearableFilters?.();
+        }
+
+        function renderRoleCheckboxGrid(selectedCodes = []) {
+            const grid = document.getElementById('roleCheckboxGrid');
+            const selectedSet = new Set(selectedCodes);
+
+            if (!roleCatalog.length) {
+                grid.innerHTML = '<div class="text-muted small">Chưa có danh mục nhóm quyền đang hoạt động.</div>';
+                return;
+            }
+
+            grid.innerHTML = roleCatalog.map((role) => {
+                const code = role.maNhomQuyen;
+                const checked = selectedSet.has(code);
+                const demoBadge = role.isDemo
+                    ? '<span class="role-pill is-demo" style="font-size:0.7rem;padding:2px 7px;">Demo</span>'
+                    : '';
+                return `
+                    <label class="role-option-card ${checked ? 'is-selected' : ''}">
+                        <input type="checkbox" class="form-check-input staff-role-checkbox" value="${esc(code)}" ${checked ? 'checked' : ''}>
+                        <div>
+                            <div class="role-option-title">
+                                <span>${esc(role.tenNhomQuyen)}</span>
+                                ${demoBadge}
+                            </div>
+                            ${role.moTa ? `<div class="role-option-desc">${esc(role.moTa)}</div>` : ''}
+                        </div>
+                    </label>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.staff-role-checkbox').forEach((cb) => {
+                cb.addEventListener('change', () => {
+                    cb.closest('.role-option-card')?.classList.toggle('is-selected', cb.checked);
+                    document.getElementById('roleSelectionError').style.display = 'none';
+                });
+            });
+        }
+
+        function triggerRealtimeFilter() {
+            clearTimeout(searchFilterTimer);
+            searchFilterTimer = setTimeout(() => applyFilters(), 180);
+        }
+
+        function hasActiveFilters() {
+            return Boolean(
+                document.getElementById('filterSearch').value.trim() ||
+                document.getElementById('filterRole').value ||
+                document.getElementById('filterStatus').value ||
+                document.getElementById('filterGender').value
+            );
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('filterSearch').value.trim().toLowerCase();
+            const roleFilter = document.getElementById('filterRole').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            const genderFilter = document.getElementById('filterGender').value;
+
+            filteredStaff = allStaff.filter((staff) => {
+                if (roleFilter === 'unassigned') {
+                    if (Array.isArray(staff.roleCodes) && staff.roleCodes.length > 0) return false;
+                } else if (roleFilter) {
+                    if (!Array.isArray(staff.roleCodes) || !staff.roleCodes.includes(roleFilter)) return false;
+                }
+
+                if (statusFilter && staff.trangThai !== statusFilter) return false;
+                if (genderFilter && staff.gioiTinh !== genderFilter) return false;
+
+                if (search) {
+                    const roleNames = (staff.roles || []).map(r => r.tenNhomQuyen).join(' ');
+                    const hay = `${staff.tenNhanVien || ''} ${staff.maNhanVien || ''} ${staff.soDienThoai || ''} ${staff.email || ''} ${staff.tenDangNhap || ''} ${roleNames}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+
+                return true;
+            });
+
+            currentPage = 1;
+            syncSummaryChipState();
+            window.AdminSummary?.refreshClearableFilters?.();
+            displayStaff();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterRole').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterGender').value = '';
+            statusQuickMode = 'all';
+            applyFilters();
+        }
+
+        function quickFilterStatus(mode) {
+            const statusSelect = document.getElementById('filterStatus');
+            if (mode === 'all') {
+                statusQuickMode = 'all';
+                statusSelect.value = '';
+            } else {
+                const next = statusSelect.value === mode ? '' : mode;
+                statusSelect.value = next;
+                statusQuickMode = next || 'all';
+            }
+            applyFilters();
+        }
+
+        function syncSummaryChipState() {
+            const statusVal = document.getElementById('filterStatus').value || 'all';
+            statusQuickMode = statusVal;
+            window.AdminSummary?.setActive?.('.summary-chip.total', statusQuickMode === 'all');
+            window.AdminSummary?.setActive?.('.summary-chip.active-staff', statusQuickMode === 'Hoạt Động');
+            window.AdminSummary?.setActive?.('.summary-chip.locked-staff', statusQuickMode === 'Khóa');
+        }
+
+        function renderRolePills(roles) {
+            if (!Array.isArray(roles) || !roles.length) {
+                return '<span class="role-pill is-empty"><i class="fas fa-minus-circle"></i>Chưa gán quyền</span>';
+            }
+            return `<div class="role-badges-wrap">${roles.map((r) => `
+                <span class="role-pill ${r.isDemo ? 'is-demo' : ''}">
+                    ${r.isDemo ? '<i class="fas fa-flask"></i>' : '<i class="fas fa-shield-alt"></i>'}
+                    ${esc(r.tenNhomQuyen)}
+                </span>
+            `).join('')}</div>`;
+        }
+
+        function renderStatusBadge(status) {
+            if (status === 'Khóa') {
+                return '<span class="status-badge is-locked"><i class="fas fa-lock"></i>Khóa</span>';
+            }
+            return '<span class="status-badge is-active"><i class="fas fa-check-circle"></i>Hoạt Động</span>';
+        }
+
+        function displayStaff() {
+            document.getElementById('filteredStaffCount').textContent = filteredStaff.length.toLocaleString('vi-VN');
+
+            if (!filteredStaff.length) {
+                const filtering = hasActiveFilters();
+                document.getElementById('emptyStateTitle').textContent = filtering
+                    ? 'Không tìm thấy nhân viên phù hợp'
+                    : 'Chưa có nhân viên nào';
+                document.getElementById('emptyStateDesc').textContent = filtering
+                    ? 'Thử thay đổi từ khóa tìm kiếm hoặc xóa bộ lọc hiện tại.'
+                    : 'Hãy thêm nhân viên mới để phân quyền và bắt đầu vận hành phòng khám.';
+                document.getElementById('emptyResetBtn').style.display = filtering ? 'inline-block' : 'none';
+                document.getElementById('emptyAddBtn').style.display = filtering ? 'none' : 'inline-flex';
+                showState('empty');
+                return;
+            }
+
+            showState('table');
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = filteredStaff.slice(start, end);
+            const tbody = document.getElementById('staffTableBody');
+
+            tbody.innerHTML = pageData.map((staff) => {
+                const encodedCode = encodeURIComponent(staff.maNhanVien);
+                const isLocked = staff.trangThai === 'Khóa';
+                const actions = [
+                    { label: 'Xem chi tiết', icon: 'fa-eye', onClick: `viewStaff(decodeURIComponent('${encodedCode}'))`, variant: 'view' },
+                    { label: 'Chỉnh sửa', icon: 'fa-edit', onClick: `editStaff(decodeURIComponent('${encodedCode}'))`, variant: 'edit' },
+                    isLocked
+                        ? { label: 'Mở khóa tài khoản', icon: 'fa-unlock', onClick: `openUnlockModal(decodeURIComponent('${encodedCode}'))`, variant: 'unlock' }
+                        : { label: 'Khóa tài khoản', icon: 'fa-lock', onClick: `openLockModal(decodeURIComponent('${encodedCode}'))`, variant: 'lock' },
+                    { label: 'Xóa nhân viên', icon: 'fa-trash', onClick: `openDeleteModal(decodeURIComponent('${encodedCode}'))`, variant: 'delete' },
+                ];
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="staff-row-main">
+                                ${renderAvatarMarkup(staff)}
+                                <div>
+                                    <div class="staff-name">${esc(staff.tenNhanVien)}</div>
+                                    <div class="staff-code">${esc(staff.maNhanVien)} · @${esc(staff.tenDangNhap)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>${renderRolePills(staff.roles)}</td>
+                        <td>
+                            <div class="contact-phone">${esc(staff.soDienThoai || 'N/A')}</div>
+                            <div class="contact-email">${esc(staff.email || 'Chưa cập nhật')}</div>
+                        </td>
+                        <td class="tabular-nums">
+                            <div>${formatDateDisplay(staff.ngayVaoLam)}</div>
+                            <div class="small text-secondary">${esc(formatGenderLabel(staff.gioiTinh))}</div>
+                        </td>
+                        <td>${renderStatusBadge(staff.trangThai)}</td>
+                        <td class="text-center">
+                            ${window.AdminPageHelper.renderTableActions(actions)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const totalPages = Math.max(1, Math.ceil(filteredStaff.length / itemsPerPage));
+            const start = (currentPage - 1) * itemsPerPage + 1;
+            const end = Math.min(currentPage * itemsPerPage, filteredStaff.length);
+
+            document.getElementById('recordInfo').textContent =
+                `Hiển thị ${start} - ${end} của ${filteredStaff.length} nhân viên`;
+
+            const container = document.getElementById('paginationContainer');
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" aria-label="Trang trước" onclick="changePage(${currentPage - 1}); return false;">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+            `;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    html += `
+                        <li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="#" onclick="changePage(${i}); return false;">${i}</a>
+                        </li>
+                    `;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+            }
+
+            html += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" aria-label="Trang sau" onclick="changePage(${currentPage + 1}); return false;">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredStaff.length / itemsPerPage);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                displayStaff();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function clearFieldError(id) {
+            const input = document.getElementById(id);
+            if (input) input.classList.remove('is-invalid');
+            if (id === 'staffPassword') {
+                const err = document.getElementById('staffPasswordError');
+                if (err) {
+                    err.style.setProperty('display', 'none', 'important');
+                    err.textContent = '';
+                }
+            }
+        }
+
+        function setFieldError(id, message) {
+            const input = document.getElementById(id);
+            if (input) input.classList.add('is-invalid');
+            if (id === 'staffPassword') {
+                const err = document.getElementById('staffPasswordError');
+                if (err) {
+                    err.textContent = message;
+                    err.style.setProperty('display', 'block', 'important');
+                }
+                return;
+            }
+            const errEl = document.getElementById(`${id}Error`);
+            if (errEl && message) errEl.textContent = message;
+        }
+
+        function clearAllValidationErrors() {
+            ['staffName', 'staffPhone', 'staffEmail', 'staffUsername', 'staffPassword', 'staffStartDate'].forEach(clearFieldError);
+            document.getElementById('roleSelectionError').style.display = 'none';
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Thêm nhân viên mới';
+            document.getElementById('staffForm').reset();
+            document.getElementById('staffCode').value = '';
+            document.getElementById('staffAvatarCurrent').value = '';
+            document.getElementById('staffPassword').type = 'password';
+            document.querySelector('#togglePasswordBtn i').className = 'fas fa-eye';
+            document.getElementById('passwordRequired').textContent = '*';
+            document.getElementById('passwordHelpText').textContent = 'Mật khẩu tối thiểu 6 ký tự.';
+            document.getElementById('staffStartDate').value = new Date().toISOString().split('T')[0];
+
+            pendingAvatarFile = null;
+            document.getElementById('staffAvatarFile').value = '';
+            renderRoleCheckboxGrid([]);
+            renderAvatarPreview('', '');
+            clearAllValidationErrors();
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('staffModal')).show();
+        }
+
+        function editStaff(maNhanVien) {
+            const staff = allStaff.find(s => s.maNhanVien === maNhanVien);
+            if (!staff) return;
+
+            document.getElementById('modalTitle').textContent = 'Chỉnh sửa thông tin nhân viên';
+            document.getElementById('staffCode').value = staff.maNhanVien;
+            document.getElementById('staffName').value = staff.tenNhanVien || '';
+            document.getElementById('staffPhone').value = staff.soDienThoai || '';
+            document.getElementById('staffEmail').value = staff.email || '';
+            document.getElementById('staffGender').value = staff.gioiTinh || '';
+            document.getElementById('staffStartDate').value = staff.ngayVaoLam || '';
+            document.getElementById('staffUsername').value = staff.tenDangNhap || '';
+            document.getElementById('staffPassword').value = '';
+            document.getElementById('staffPassword').type = 'password';
+            document.querySelector('#togglePasswordBtn i').className = 'fas fa-eye';
+            document.getElementById('passwordRequired').textContent = '';
+            document.getElementById('passwordHelpText').textContent = 'Để trống nếu không muốn đổi mật khẩu.';
+            document.getElementById('staffAvatarCurrent').value = staff.avatar || '';
+
+            pendingAvatarFile = null;
+            document.getElementById('staffAvatarFile').value = '';
+            renderRoleCheckboxGrid(Array.isArray(staff.roleCodes) ? staff.roleCodes : []);
+            renderAvatarPreview(staff.avatar || '', staff.tenNhanVien || '');
+            clearAllValidationErrors();
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('staffModal')).show();
+        }
+
+        function validateStaffForm(isEdit) {
+            clearAllValidationErrors();
+            let firstInvalidEl = null;
+
+            const name = document.getElementById('staffName').value.trim();
+            const phone = document.getElementById('staffPhone').value.trim();
+            const email = document.getElementById('staffEmail').value.trim();
+            const username = document.getElementById('staffUsername').value.trim();
+            const password = document.getElementById('staffPassword').value;
+            const startDate = document.getElementById('staffStartDate').value.trim();
+            const roleCodes = Array.from(document.querySelectorAll('.staff-role-checkbox:checked')).map(cb => cb.value);
+
+            if (name.length < 2 || name.length > 100) {
+                setFieldError('staffName', 'Họ tên nhân viên phải từ 2 đến 100 ký tự.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffName');
+            }
+
+            if (!/^[0-9]{10,11}$/.test(phone)) {
+                setFieldError('staffPhone', 'Số điện thoại phải gồm 10 hoặc 11 chữ số.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffPhone');
+            }
+
+            if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                setFieldError('staffEmail', 'Vui lòng nhập địa chỉ email hợp lệ.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffEmail');
+            }
+
+            if (username.length < 3 || username.length > 50 || !/^[a-zA-Z0-9._-]+$/.test(username)) {
+                setFieldError('staffUsername', 'Tên đăng nhập dài 3–50 ký tự, chỉ gồm chữ cái, số, ., _, -.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffUsername');
+            }
+
+            if ((!isEdit && password.length < 6) || (isEdit && password !== '' && password.length < 6)) {
+                setFieldError('staffPassword', 'Mật khẩu phải có ít nhất 6 ký tự.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffPassword');
+            }
+
+            if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+                setFieldError('staffStartDate', 'Ngày vào làm không hợp lệ.');
+                firstInvalidEl = firstInvalidEl || document.getElementById('staffStartDate');
+            }
+
+            if (roleCodes.length === 0) {
+                document.getElementById('roleSelectionError').style.display = 'block';
+                firstInvalidEl = firstInvalidEl || document.querySelector('.staff-role-checkbox');
+            }
+
+            if (firstInvalidEl) {
+                firstInvalidEl.focus();
+                return null;
+            }
+
+            return {
+                tenNhanVien: name,
+                soDienThoai: phone,
+                email: email,
+                gioiTinh: document.getElementById('staffGender').value,
+                ngayVaoLam: startDate,
+                tenDangNhap: username,
+                matKhau: password,
+                roleCodes: roleCodes
+            };
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const maNhanVien = document.getElementById('staffCode').value.trim();
+            const isEdit = maNhanVien !== '';
+            const payload = validateStaffForm(isEdit);
+            if (!payload) return;
+
+            if (isEdit) {
+                payload.maNhanVien = maNhanVien;
+            }
+
+            const submitBtn = document.getElementById('saveStaffBtn');
+            const originalHtml = submitBtn.innerHTML;
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang xử lý...';
+
+                if (pendingAvatarFile) {
+                    const uploadResult = await uploadStaffAvatar(pendingAvatarFile);
+                    if (!uploadResult.success || !uploadResult.avatarUrl) {
+                        showAlert('error', uploadResult.message || 'Upload ảnh đại diện thất bại.');
+                        return;
+                    }
+                    payload.avatar = uploadResult.avatarUrl;
+                }
+
+                const url = isEdit ? `${API_BASE_ADMIN}/update-staff.php` : `${API_BASE_ADMIN}/create-staff.php`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showAlert('success', result.message || (isEdit ? 'Cập nhật nhân viên thành công!' : 'Thêm nhân viên thành công!'));
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('staffModal')).hide();
+                    pendingAvatarFile = null;
+                    clearAvatarPreviewObjectUrl();
+                    await loadStaff();
+                } else {
+                    showAlert('error', result.message || 'Không thể lưu thông tin nhân viên.');
+                }
+            } catch (error) {
+                console.error('Error saving staff:', error);
+                showAlert('error', 'Lỗi kết nối đến máy chủ.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            }
+        }
+
+        function viewStaff(maNhanVien) {
+            const staff = allStaff.find(s => s.maNhanVien === maNhanVien);
+            if (!staff) return;
+
+            viewingStaffCode = staff.maNhanVien;
+
+            const permListHtml = Array.isArray(staff.permissions) && staff.permissions.length
+                ? `<div class="perm-list-wrap">${staff.permissions.map(p => `
+                    <span class="perm-chip">
+                        <i class="fas fa-check text-success"></i>
+                        <span>${esc(p.tenQuyen)}</span>
+                    </span>
+                `).join('')}</div>`
+                : '<span class="text-muted small">Chưa có quyền tác nghiệp nào được gán.</span>';
+
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="staff-detail-hero">
+                    ${renderAvatarMarkup(staff, 'staff-detail-avatar')}
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <h5 class="mb-0 fw-bold text-dark">${esc(staff.tenNhanVien)}</h5>
+                            ${renderStatusBadge(staff.trangThai)}
+                        </div>
+                        <div class="text-secondary small tabular-nums">Mã nhân viên: <strong>${esc(staff.maNhanVien)}</strong></div>
+                    </div>
+                </div>
+                <div class="staff-detail-grid">
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Tên đăng nhập</span>
+                        <span class="staff-detail-value">@${esc(staff.tenDangNhap)}</span>
+                    </div>
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Số điện thoại</span>
+                        <span class="staff-detail-value tabular-nums">${esc(staff.soDienThoai || 'Chưa cập nhật')}</span>
+                    </div>
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Email</span>
+                        <span class="staff-detail-value">${esc(staff.email || 'Chưa cập nhật')}</span>
+                    </div>
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Giới tính</span>
+                        <span class="staff-detail-value">${esc(formatGenderLabel(staff.gioiTinh))}</span>
+                    </div>
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Ngày vào làm</span>
+                        <span class="staff-detail-value tabular-nums">${formatDateDisplay(staff.ngayVaoLam)}</span>
+                    </div>
+                    <div class="staff-detail-item">
+                        <span class="staff-detail-label">Mã phân loại</span>
+                        <span class="staff-detail-value">${esc(staff.loaiNhanVien || 'Chưa phân loại')}</span>
+                    </div>
+                    <div class="staff-detail-item" style="grid-column: 1 / -1;">
+                        <span class="staff-detail-label">Nhóm quyền được gán</span>
+                        <div class="mt-1">${renderRolePills(staff.roles)}</div>
+                    </div>
+                    <div class="staff-detail-item" style="grid-column: 1 / -1;">
+                        <span class="staff-detail-label">Quyền tác nghiệp hiệu lực (${Array.isArray(staff.permissions) ? staff.permissions.length : 0})</span>
+                        ${permListHtml}
+                    </div>
+                </div>
+            `;
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('viewModal')).show();
+        }
+
+        function handleSwitchViewToEdit() {
+            const targetCode = viewingStaffCode;
+            if (!targetCode) return;
+
+            const viewModalEl = document.getElementById('viewModal');
+            viewModalEl.addEventListener('hidden.bs.modal', () => {
+                editStaff(targetCode);
+            }, { once: true });
+
+            bootstrap.Modal.getOrCreateInstance(viewModalEl).hide();
+        }
+
+        function buildTargetSummaryHtml(staff) {
+            return `
+                <div class="fw-bold text-dark">${esc(staff.tenNhanVien)}</div>
+                <div class="small text-secondary tabular-nums">Mã NV: ${esc(staff.maNhanVien)} · Tài khoản: @${esc(staff.tenDangNhap)}</div>
+            `;
+        }
+
+        function openLockModal(maNhanVien) {
+            const staff = allStaff.find(s => s.maNhanVien === maNhanVien);
+            if (!staff) return;
+
+            document.getElementById('lockTargetUserId').value = staff.nguoiDungId;
+            document.getElementById('lockTargetSummary').innerHTML = buildTargetSummaryHtml(staff);
+            document.getElementById('lockReasonInput').value = DEFAULT_LOCK_REASON;
+            document.getElementById('lockNotifyEmail').checked = true;
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('lockReasonModal')).show();
+        }
+
+        async function submitLockAccount() {
+            const id = Number(document.getElementById('lockTargetUserId').value || 0);
+            const reason = document.getElementById('lockReasonInput').value.trim();
+            const notifyEmail = document.getElementById('lockNotifyEmail').checked;
+            if (!id) return;
+
+            const btn = document.getElementById('confirmLockBtn');
+            const originalHtml = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang khóa...';
+
+                const response = await fetch(`${API_BASE_ADMIN}/toggle-lock-account.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ id, lock: true, reason, notifyEmail })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('success', result.message || 'Khóa tài khoản nhân viên thành công!');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('lockReasonModal')).hide();
+                    await loadStaff();
+                } else {
+                    showAlert('error', result.message || 'Không thể khóa tài khoản.');
+                }
+            } catch (error) {
+                console.error('Error locking account:', error);
+                showAlert('error', 'Lỗi kết nối đến máy chủ.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        function openUnlockModal(maNhanVien) {
+            const staff = allStaff.find(s => s.maNhanVien === maNhanVien);
+            if (!staff) return;
+
+            document.getElementById('unlockTargetUserId').value = staff.nguoiDungId;
+            document.getElementById('unlockTargetSummary').innerHTML = buildTargetSummaryHtml(staff);
+            document.getElementById('unlockNotifyEmail').checked = true;
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('unlockConfirmModal')).show();
+        }
+
+        async function submitUnlockAccount() {
+            const id = Number(document.getElementById('unlockTargetUserId').value || 0);
+            const notifyEmail = document.getElementById('unlockNotifyEmail').checked;
+            if (!id) return;
+
+            const btn = document.getElementById('confirmUnlockBtn');
+            const originalHtml = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang mở khóa...';
+
+                const response = await fetch(`${API_BASE_ADMIN}/toggle-lock-account.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ id, lock: false, notifyEmail })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('success', result.message || 'Mở khóa tài khoản nhân viên thành công!');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('unlockConfirmModal')).hide();
+                    await loadStaff();
+                } else {
+                    showAlert('error', result.message || 'Không thể mở khóa tài khoản.');
+                }
+            } catch (error) {
+                console.error('Error unlocking account:', error);
+                showAlert('error', 'Lỗi kết nối đến máy chủ.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        function openDeleteModal(maNhanVien) {
+            const staff = allStaff.find(s => s.maNhanVien === maNhanVien);
+            if (!staff) return;
+
+            document.getElementById('deleteTargetStaffCode').value = staff.maNhanVien;
+            document.getElementById('deleteTargetSummary').innerHTML = buildTargetSummaryHtml(staff);
+            document.getElementById('deleteReasonInput').value = '';
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteStaffModal')).show();
+        }
+
+        async function submitDeleteStaff() {
+            const maNhanVien = document.getElementById('deleteTargetStaffCode').value.trim();
+            const deleteReason = document.getElementById('deleteReasonInput').value.trim();
+            if (!maNhanVien) return;
+
+            const btn = document.getElementById('confirmDeleteBtn');
+            const originalHtml = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang xóa...';
+
+                const response = await fetch(`${API_BASE_ADMIN}/delete-staff.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ maNhanVien, deleteReason })
+                });
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showAlert('success', result.message || 'Đã xóa nhân viên thành công!');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteStaffModal')).hide();
+                    await loadStaff();
+                } else {
+                    showAlert('error', result.message || 'Không thể xóa nhân viên.');
+                }
+            } catch (error) {
+                console.error('Error deleting staff:', error);
+                showAlert('error', 'Lỗi kết nối đến máy chủ.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+    </script>
+</body>
+</html>
