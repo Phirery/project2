@@ -280,31 +280,6 @@
         setActiveNavLink();
     }
 
-    function renderDemoBanner(isDemo) {
-        const contentArea = document.getElementById('staffContentArea');
-        if (!contentArea) return;
-
-        const existing = document.getElementById('staffDemoBanner');
-        if (!isDemo) {
-            if (existing) existing.remove();
-            return;
-        }
-        if (existing) return;
-
-        const banner = document.createElement('div');
-        banner.id = 'staffDemoBanner';
-        banner.className = 'staff-demo-banner';
-        banner.setAttribute('role', 'status');
-        banner.innerHTML = `
-            <div>
-                <i class="fas fa-flask me-2" aria-hidden="true"></i>
-                <strong>Chế độ demo:</strong> Tài khoản tổng hợp có quyền tác nghiệp toàn bộ quy trình nhân viên (không bao gồm quyền quản trị hệ thống).
-            </div>
-            <span class="badge bg-warning text-dark">RBAC Demo</span>
-        `;
-        contentArea.prepend(banner);
-    }
-
     function applyStaffVisualContext(ctx) {
         const staff = ctx.staff || {};
         const userName = staff.tenNhanVien || staff.tenDangNhap || 'Nhân viên';
@@ -406,9 +381,6 @@
 
             applyStaffVisualContext(ctx);
             const hasAccess = enforceCurrentPageAccess(ctx);
-            if (hasAccess) {
-                renderDemoBanner(STAFF_INFO.isDemo);
-            }
 
             if (document.readyState === 'loading') {
                 await new Promise((resolve) => {

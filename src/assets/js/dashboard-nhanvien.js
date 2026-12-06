@@ -122,7 +122,6 @@
         const codeEl = document.getElementById('dashStaffCode');
         const dateEl = document.getElementById('dashTodayLabel');
         const roleBadgesEl = document.getElementById('dashRoleBadges');
-        const permBadgesEl = document.getElementById('dashPermissionBadges');
         const summaryBarEl = document.getElementById('dashSummaryBar');
         const moduleGridEl = document.getElementById('dashModuleGrid');
         const countLabelEl = document.getElementById('dashModuleCountLabel');
@@ -137,12 +136,6 @@
                     <i class="fas ${r.isDemo ? 'fa-flask' : 'fa-id-badge'}" aria-hidden="true"></i>
                     ${escapeHtml(r.tenNhomQuyen)}
                 </span>
-            `).join('');
-        }
-
-        if (permBadgesEl) {
-            permBadgesEl.innerHTML = (rbac.permissions || []).map((p) => `
-                <span class="perm-pill"><i class="fas fa-key text-primary" aria-hidden="true"></i>${escapeHtml(p)}</span>
             `).join('');
         }
 
