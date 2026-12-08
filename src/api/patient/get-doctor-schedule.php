@@ -10,13 +10,12 @@ if (empty($maBacSi) || empty($ngayKham)) {
     echo json_encode([
         'success' => false,
         'message' => 'Thiếu thông tin'
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 try {
     ensureScheduleManagementSchema($conn);
-    $isDefaultOffDay = isScheduleSunday($ngayKham);
 
     $doctorStmt = $conn->prepare("
         SELECT COUNT(*) AS count
@@ -38,10 +37,9 @@ try {
         exit;
     }
 
-    // Kiểm tra ngày hợp lệ (không quá 14 ngày)
     $timezone = new DateTimeZone('Asia/Ho_Chi_Minh');
     $today = new DateTime('now', $timezone);
-    $today->setTime(0, 0, 0); // Đặt về đầu ngày để so sánh chính xác
+    $today->setTime(0, 0, 0);
 
     $maxDate = (clone $today)->modify('+14 days');
 
@@ -52,38 +50,22 @@ try {
         echo json_encode([
             'success' => false,
             'message' => 'Chỉ có thể xem lịch trong vòng 14 ngày tới'
-        ]);
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    
-    // Kiểm tra bác sĩ có nghỉ ngày này không
-    $offStmt = $conn->prepare("
-        SELECT maCa FROM ngaynghi 
-        WHERE maBacSi = ? AND ngayNghi = ?
-    ");
-    $offStmt->bind_param("ss", $maBacSi, $ngayKham);
-    $offStmt->execute();
-    $offResult = $offStmt->get_result();
-    
-    $offShifts = [];
-    $offAllDay = false;
-    
-    while ($row = $offResult->fetch_assoc()) {
-        if ($row['maCa'] === null) {
-            $offAllDay = true;
-            break;
-        }
-        $offShifts[] = (int)$row['maCa'];
+
+    $shiftAvailMap = [];
+    foreach ([1, 2] as $shiftId) {
+        $shiftAvailMap[$shiftId] = getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, $shiftId);
     }
-    $offStmt->close();
-    
+
     $scheduleSlots = getScheduleSlotsForDate($conn, $ngayKham);
-    
+
     $schedule = [
         'caSang' => [],
         'caChieu' => []
     ];
-    
+
     foreach ($scheduleSlots as $row) {
         $maCa = (int)$row['maCa'];
         $isBooked = findDoctorOverlap(
@@ -93,20 +75,20 @@ try {
             $row['gioBatDau'],
             $row['gioKetThuc']
         ) !== null;
-        $isDoctorOff = $isDefaultOffDay || $offAllDay || in_array($maCa, $offShifts);
-        
-        // Xác định trạng thái
+        $shiftAvail = $shiftAvailMap[$maCa] ?? getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, $maCa);
+        $isDoctorOff = !$shiftAvail['working'];
+
         $status = 'available';
         $reason = null;
-        
+
         if ($isDoctorOff) {
             $status = 'unavailable';
-            $reason = 'Bác sĩ nghỉ phép';
+            $reason = $shiftAvail['reason'] ?? 'Bác sĩ không có lịch khám';
         } elseif ($isBooked) {
             $status = 'unavailable';
             $reason = 'Đã có người đặt';
         }
-        
+
         $slot = [
             'maSuat' => (int)$row['maSuat'],
             'gioBatDau' => substr($row['gioBatDau'], 0, 5),
@@ -114,22 +96,18 @@ try {
             'status' => $status,
             'reason' => $reason
         ];
-        
-        // Phân loại theo ca
+
         if ($maCa === 1) {
             $schedule['caSang'][] = $slot;
         } else {
             $schedule['caChieu'][] = $slot;
         }
     }
-    
+
     echo json_encode([
         'success' => true,
-        'data' => $schedule,
-        'ngayKham' => $ngayKham,
-        'offAllDay' => $offAllDay || $isDefaultOffDay
+        'data' => $schedule
     ], JSON_UNESCAPED_UNICODE);
-    
 } catch (Exception $e) {
     echo json_encode([
         'success' => false,

@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/billing-helper.php';
 
 require_role('benhnhan');
 
@@ -196,8 +197,10 @@ function fetchPrescriptionMap($conn, $appointmentIds)
             dt.loiDanBacSi,
             dt.ngayKeDon,
             dt.tongTienThuoc,
+            dt.trangThaiPhat,
             ct.id AS chiTietId,
             ct.soLuong,
+            ct.soLuongDaPhat,
             ct.lieuDung,
             t.tenThuoc,
             t.donViTinh,
@@ -224,17 +227,18 @@ function fetchPrescriptionMap($conn, $appointmentIds)
 
         if (!isset($map[$maLichKham])) {
             $map[$maLichKham] = [
-                'selectedDonThuocId' => $maDonThuoc,
+                'maDonThuoc' => $maDonThuoc,
                 'chuanDoan' => $row['chuanDoan'] ?? '',
                 'loiDanBacSi' => $row['loiDanBacSi'] ?? '',
                 'ngayKeDon' => $row['ngayKeDon'] ? date('d/m/Y H:i', strtotime($row['ngayKeDon'])) : null,
                 'tongTienThuoc' => (float)($row['tongTienThuoc'] ?? 0),
+                'trangThaiPhat' => $row['trangThaiPhat'] ?? 'Chờ phát',
                 'thuoc' => []
             ];
         }
 
         // Chỉ lấy đơn mới nhất cho mỗi lịch khám
-        if ($map[$maLichKham]['selectedDonThuocId'] !== $maDonThuoc) {
+        if ($map[$maLichKham]['maDonThuoc'] !== $maDonThuoc) {
             continue;
         }
 
@@ -242,6 +246,7 @@ function fetchPrescriptionMap($conn, $appointmentIds)
             $map[$maLichKham]['thuoc'][] = [
                 'tenThuoc' => $row['tenThuoc'],
                 'soLuong' => (int)($row['soLuong'] ?? 0),
+                'soLuongDaPhat' => (int)($row['soLuongDaPhat'] ?? 0),
                 'donViTinh' => $row['donViTinh'] ?? '',
                 'lieuDung' => $row['lieuDung'] ?? '',
                 'giaTien' => (float)($row['giaTien'] ?? 0)
@@ -258,9 +263,94 @@ function fetchPrescriptionMap($conn, $appointmentIds)
             }
             $map[$maLichKham]['tongTienThuoc'] = $total;
         }
-
-        unset($map[$maLichKham]['selectedDonThuocId']);
     }
+
+    return $map;
+}
+
+function fetchApprovedParaclinicalMap($conn, $recordIds)
+{
+    if (empty($recordIds)) return [];
+
+    $placeholders = implode(',', array_fill(0, count($recordIds), '?'));
+    $types = str_repeat('s', count($recordIds));
+
+    // CHỈ trả kết quả cận lâm sàng đã được bác sĩ duyệt (tránh lộ kết quả Nháp / Chờ duyệt / Yêu cầu làm lại)
+    $sql = "
+        SELECT
+            ct.maHoSo,
+            ct.maChiTietChiDinh,
+            dv.tenDichVu,
+            dv.nhomDichVu,
+            dv.tenNhom,
+            dv.mauKetQuaMacDinh,
+            kq.maKetQua,
+            kq.chiSoKetQua,
+            kq.ketLuan,
+            kq.nhanXet,
+            kq.deNghi,
+            kq.tepDinhKem,
+            kq.thoiGianTraKetQua,
+            kq.thoiGianDuyet,
+            nv.tenNhanVien AS tenNhanVienThucHien,
+            bs.tenBacSi AS tenBacSiDuyet
+        FROM chi_dinh_chi_tiet ct
+        JOIN dichvu_can_lam_sang dv ON ct.maDichVu = dv.maDichVu
+        JOIN ket_qua_can_lam_sang kq ON kq.maChiTietChiDinh = ct.maChiTietChiDinh
+        LEFT JOIN nhanvien nv ON kq.maNhanVienThucHien = nv.maNhanVien
+        LEFT JOIN bacsi bs ON kq.maBacSiDuyet = bs.maBacSi
+        WHERE ct.maHoSo IN ($placeholders)
+          AND ct.trangThai = 'Đã duyệt'
+          AND kq.trangThai = 'Đã duyệt'
+        ORDER BY ct.maHoSo ASC, ct.maChiTietChiDinh ASC
+    ";
+
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        throw new Exception('Không thể chuẩn bị truy vấn kết quả cận lâm sàng đã duyệt');
+    }
+    $stmt->bind_param($types, ...$recordIds);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    $map = [];
+    while ($row = $result->fetch_assoc()) {
+        $maHoSo = $row['maHoSo'];
+        $chiSo = null;
+        if (!empty($row['chiSoKetQua'])) {
+            $decoded = json_decode((string)$row['chiSoKetQua'], true);
+            $chiSo = is_array($decoded) ? $decoded : null;
+        }
+        $attachments = [];
+        if (!empty($row['tepDinhKem'])) {
+            $decoded = json_decode((string)$row['tepDinhKem'], true);
+            $attachments = is_array($decoded) ? $decoded : [];
+        }
+        $mauKetQua = null;
+        if (!empty($row['mauKetQuaMacDinh'])) {
+            $decoded = json_decode((string)$row['mauKetQuaMacDinh'], true);
+            $mauKetQua = is_array($decoded) ? $decoded : null;
+        }
+
+        $map[$maHoSo][] = [
+            'maChiTietChiDinh' => (int)$row['maChiTietChiDinh'],
+            'maKetQua' => (int)$row['maKetQua'],
+            'tenDichVu' => $row['tenDichVu'],
+            'nhomDichVu' => $row['nhomDichVu'],
+            'tenNhom' => $row['tenNhom'],
+            'mauKetQuaMacDinh' => $mauKetQua,
+            'chiSoKetQua' => $chiSo,
+            'ketLuan' => $row['ketLuan'] ?? '',
+            'nhanXet' => $row['nhanXet'] ?? '',
+            'deNghi' => $row['deNghi'] ?? '',
+            'tepDinhKem' => $attachments,
+            'tenNhanVienThucHien' => $row['tenNhanVienThucHien'] ?? '',
+            'tenBacSiDuyet' => $row['tenBacSiDuyet'] ?? '',
+            'thoiGianTraKetQua' => $row['thoiGianTraKetQua'] ? date('d/m/Y H:i', strtotime($row['thoiGianTraKetQua'])) : null,
+            'thoiGianDuyet' => $row['thoiGianDuyet'] ? date('d/m/Y H:i', strtotime($row['thoiGianDuyet'])) : null,
+        ];
+    }
+    $stmt->close();
 
     return $map;
 }
@@ -268,37 +358,66 @@ function fetchPrescriptionMap($conn, $appointmentIds)
 function attachPrescriptionData($conn, $records, $latest)
 {
     $appointmentIds = [];
+    $recordIds = [];
     foreach ($records as $record) {
         $appointmentIds[] = (int)$record['maLichKham'];
+        $recordIds[] = (string)$record['maHoSo'];
     }
     if ($latest) {
         $appointmentIds[] = (int)$latest['maLichKham'];
+        $recordIds[] = (string)$latest['maHoSo'];
     }
     $appointmentIds = array_values(array_unique(array_filter($appointmentIds, function ($id) {
         return $id > 0;
     })));
+    $recordIds = array_values(array_unique(array_filter($recordIds, function ($id) {
+        return $id !== '';
+    })));
 
     $prescriptionMap = fetchPrescriptionMap($conn, $appointmentIds);
+    $paraclinicalMap = fetchApprovedParaclinicalMap($conn, $recordIds);
+    $billingMap = [];
+    foreach ($appointmentIds as $lkId) {
+        $summary = billing_build_encounter_summary($conn, (int)$lkId);
+        if ($summary) {
+            $billingMap[(int)$lkId] = [
+                'maLichKham' => $summary['maLichKham'],
+                'billingStatus' => $summary['billingStatus'],
+                'totals' => $summary['totals'],
+                'groups' => $summary['groups'],
+                'items' => $summary['items'],
+                'invoices' => $summary['invoices'],
+            ];
+        }
+    }
 
     foreach ($records as &$record) {
         $record['donThuoc'] = $prescriptionMap[(int)$record['maLichKham']] ?? [
+            'maDonThuoc' => null,
+            'trangThaiPhat' => null,
             'chuanDoan' => '',
             'loiDanBacSi' => '',
             'ngayKeDon' => null,
             'tongTienThuoc' => 0,
             'thuoc' => []
         ];
+        $record['canLamSang'] = $paraclinicalMap[(string)$record['maHoSo']] ?? [];
+        $record['hoaDon'] = $billingMap[(int)$record['maLichKham']] ?? null;
     }
     unset($record);
 
     if ($latest) {
         $latest['donThuoc'] = $prescriptionMap[(int)$latest['maLichKham']] ?? [
+            'maDonThuoc' => null,
+            'trangThaiPhat' => null,
             'chuanDoan' => '',
             'loiDanBacSi' => '',
             'ngayKeDon' => null,
             'tongTienThuoc' => 0,
             'thuoc' => []
         ];
+        $latest['canLamSang'] = $paraclinicalMap[(string)$latest['maHoSo']] ?? [];
+        $latest['hoaDon'] = $billingMap[(int)$latest['maLichKham']] ?? null;
     }
 
     return [$records, $latest];

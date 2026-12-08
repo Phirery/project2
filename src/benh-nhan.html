@@ -9,7 +9,10 @@
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-doctor-css" rel="stylesheet" href="assets/css/sidebar-doctor.css">
     <style>
         .summary-chips {
@@ -144,8 +147,9 @@
         }
 
         .custom-table thead {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: #F1F5F9;
+            color: #475569;
+            border-bottom: 2px solid var(--border-color);
         }
 
         .custom-table thead th {
@@ -225,13 +229,13 @@
         }
 
         .badge-new {
-            background: linear-gradient(135deg, #4caf50, #66bb6a);
-            color: white;
+            background: #D1FAE5;
+            color: #065F46;
         }
 
         .badge-revisit {
-            background: linear-gradient(135deg, #ff9800, #ffa726);
-            color: white;
+            background: #FEF3C7;
+            color: #92400E;
         }
 
         .btn-action {
@@ -256,12 +260,12 @@
         }
 
         .btn-history {
-            background: #9c27b0;
+            background: #0D9488;
             color: white;
         }
 
         .btn-history:hover {
-            background: #7b1fa2;
+            background: #0F766E;
             transform: translateY(-2px);
         }
 
@@ -305,8 +309,8 @@
         }
 
         .modal-header {
-            background: linear-gradient(135deg, #4A90E2, #357ABD);
-            color: white;
+            background: var(--primary-blue);
+            color: #FFFFFF;
             border-radius: 15px 15px 0 0;
         }
 
@@ -675,7 +679,7 @@
         function truncateText(value, maxLength = 60) { const text = (value || '').toString().trim(); return text.length > maxLength ? `${text.slice(0, maxLength)}...` : (text || ''); }
         function formatDate(value) { return value ? new Date(value).toLocaleDateString('vi-VN') : 'N/A'; }
         function formatDateTime(value) { return value ? new Date(value).toLocaleString('vi-VN') : ''; }
-        function animateNumber(elementId, targetNumber) { const el = document.getElementById(elementId); if (!el) return; let cur = 0; const inc = targetNumber / 50; const timer = setInterval(() => { cur += inc; if (cur >= targetNumber) { el.textContent = targetNumber; clearInterval(timer); } else { el.textContent = Math.floor(cur); } }, 20); }
+        function animateNumber(elementId, targetNumber) { const el = document.getElementById(elementId); if (!el) return; el.textContent = Number(targetNumber || 0).toLocaleString('vi-VN'); }
         function showLoading(show) { document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none'; document.querySelector('.table-responsive').style.display = show ? 'none' : 'block'; }
         function showError(message) { document.getElementById('patientList').innerHTML = `<tr><td colspan="6" class="text-center py-5 text-danger">${message}</td></tr>`; }
     </script>

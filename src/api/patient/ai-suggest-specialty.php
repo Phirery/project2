@@ -16,25 +16,16 @@ function getAiSuggestModeConfig(): array
             'workspaceSlug' => ANYTHINGLLM_WORKSPACE_FAST,
             'label' => 'Nhanh',
             'maxSuggestions' => 2,
-            'reasonStyle' => 'ngắn gọn (1 câu)',
-            'adviceStyle' => 'cực ngắn (1 câu)',
-            'modeInstruction' => 'Chế độ Nhanh: ưu tiên phản hồi súc tích, đi thẳng vào kết luận.',
         ],
         AI_SUGGEST_MODE_EXPERT => [
             'workspaceSlug' => ANYTHINGLLM_WORKSPACE_REASON,
             'label' => 'Chuyên gia',
             'maxSuggestions' => 3,
-            'reasonStyle' => 'rõ ràng (1-2 câu)',
-            'adviceStyle' => 'ngắn gọn (1-2 câu)',
-            'modeInstruction' => 'Chế độ Chuyên gia: cân bằng giữa độ chính xác lâm sàng và sự súc tích.',
         ],
         AI_SUGGEST_MODE_DEEP => [
             'workspaceSlug' => ANYTHINGLLM_WORKSPACE_DEEP,
             'label' => 'Chẩn đoán sâu',
             'maxSuggestions' => 3,
-            'reasonStyle' => 'phân tích kỹ mối liên hệ triệu chứng với chuyên khoa (2-3 câu)',
-            'adviceStyle' => 'cụ thể, hữu ích (2-3 câu)',
-            'modeInstruction' => 'Chế độ Chẩn đoán sâu: đối chiếu kỹ ngữ cảnh tài liệu RAG (nếu có) và phân tích các khả năng liên quan.',
         ],
     ];
 }
@@ -102,41 +93,12 @@ function getSpecialtiesFromDB(mysqli $conn): array
     return $specialties;
 }
 
-// ─── Build the AI prompt ───
-function buildPrompt(string $symptoms, array $specialties, array $modeConfig): string
+// ─── Build clean RAG message (rules + specialty list live in AnythingLLM Workspace System Prompt) ───
+// Sending only the patient's symptoms ensures 100% of AnythingLLM's vector search query
+// embeds actual symptoms instead of being diluted by boilerplate instructions/specialty lists.
+function buildRagQueryMessage(string $symptoms): string
 {
-    $specialtyList = '';
-    foreach ($specialties as $s) {
-        $specialtyList .= "{$s['maChuyenKhoa']}: {$s['tenChuyenKhoa']}\n";
-    }
-    $specialtyList = rtrim($specialtyList);
-
-    $maxSuggestions = (int)($modeConfig['maxSuggestions'] ?? 3);
-    $reasonStyle = $modeConfig['reasonStyle'] ?? 'rõ ràng (1-2 câu)';
-    $adviceStyle = $modeConfig['adviceStyle'] ?? 'ngắn gọn (1-2 câu)';
-    $modeInstruction = $modeConfig['modeInstruction'] ?? '';
-
-    return <<<PROMPT
-Bạn là trợ lý phân luồng chuyên khoa y tế của Eden Health. {$modeInstruction}
-
-TRIỆU CHỨNG BỆNH NHÂN:
-"""
-{$symptoms}
-"""
-
-DANH SÁCH CHUYÊN KHOA HỢP LỆ (mã: tên):
-{$specialtyList}
-
-HƯỚNG DẪN:
-1. Nếu có ngữ cảnh RAG liên quan đến triệu chứng, tham khảo chuyên khoa theo thứ tự ưu tiên (priority_1 -> priority_4) và đối chiếu đúng `maChuyenKhoa` có trong danh sách trên.
-2. Chỉ chọn `maChuyenKhoa` có trong danh sách trên; KHÔNG tự tạo chuyên khoa mới (các nhóm không có khoa riêng như truyền nhiễm, cơ xương khớp, tâm thần... phải quy về chuyên khoa hiện có phù hợp như Nội Tổng Hợp, Ngoại Chấn Thương Chỉnh Hình, Nội Thần Kinh).
-3. Không tự suy đoán bệnh nhân là trẻ em (Nhi) nếu mô tả không nêu độ tuổi hoặc đối tượng trẻ nhỏ.
-4. Nếu mô tả đã đủ dữ kiện định hướng, hãy chọn tối đa {$maxSuggestions} chuyên khoa theo độ phù hợp giảm dần và chấm `doTinCay` (0-100). Chỉ khi mô tả quá mơ hồ, thiếu dữ kiện phân biệt khoa (vd chỉ ghi "mệt", "sốt", "đau") hoặc không phải triệu chứng bệnh, trả về `"suggestions":[]` và đặt 1-2 câu hỏi làm rõ ngắn gọn (vị trí, triệu chứng kèm theo, thời gian, độ tuổi) trong `loiKhuyen` để người bệnh nhập lại mô tả đầy đủ hơn.
-5. Viết `lyDo` {$reasonStyle} và `loiKhuyen` {$adviceStyle} bằng tiếng Việt tự nhiên cho bệnh nhân (không sao chép tên bệnh tiếng Anh hay ghi chú nội bộ từ tài liệu; nhắc đi cấp cứu ngay nếu có dấu hiệu nguy hiểm; nêu rõ chỉ mang tính tham khảo).
-
-Chỉ trả về đúng 1 JSON hợp lệ (không markdown, không thêm chữ):
-{"suggestions":[{"maChuyenKhoa":"...","lyDo":"...","doTinCay":0}],"loiKhuyen":"..."}
-PROMPT;
+    return trim($symptoms);
 }
 
 // ─── Parse AI response to extract JSON suggestions ───
@@ -159,8 +121,10 @@ try {
         exit;
     }
 
-    $prompt = buildPrompt($symptoms, $specialties, $modeConfig);
-    $llmResult = callAnythingLLM($prompt, $modeConfig['workspaceSlug']);
+    $ragMessage = buildRagQueryMessage($symptoms);
+    // Isolate every triage request in its own fresh session so patients never leak chat history
+    $sessionId = 'triage-' . bin2hex(random_bytes(8));
+    $llmResult = callAnythingLLM($ragMessage, $modeConfig['workspaceSlug'], $sessionId, true);
 
     if (!$llmResult['success']) {
         echo json_encode([

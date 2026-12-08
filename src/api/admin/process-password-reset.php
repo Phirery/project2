@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/notification-events.php';
 
 require_role('quantri');
 
@@ -107,6 +108,8 @@ try {
     $stmt->bind_param("sii", $newStatus, $_SESSION['id'], $requestId);
     $stmt->execute();
     $stmt->close();
+    
+    syncAdminPasswordResetStatus($conn, (int)$requestId, $newStatus);
     
     $conn->commit();
     echo json_encode(['success' => true, 'message' => $message]);

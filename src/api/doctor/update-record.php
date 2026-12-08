@@ -5,6 +5,7 @@ require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
 require_once '../../includes/medical-record-events.php';
 require_once '../../includes/medicine-stock.php';
+require_once '../../includes/clinical-orders.php';
 
 require_role('bacsi');
 
@@ -56,17 +57,21 @@ function normalizePrescriptionItems(array $medicines): array {
     return $normalized;
 }
 
-function syncPrescriptionForRecord(mysqli $conn, int $maLichKham, string $chanDoan, string $loiDanBacSi, array $medicines): void
+function syncPrescriptionForRecord(mysqli $conn, int $maLichKham, string $chanDoan, string $loiDanBacSi, array $medicines, bool $isDraftSave): void
 {
     $normalizedMedicines = normalizePrescriptionItems($medicines);
 
-    $stmt = $conn->prepare("SELECT maDonThuoc FROM donthuoc WHERE maLichKham = ?");
+    $stmt = $conn->prepare("SELECT maDonThuoc, trangThaiPhat FROM donthuoc WHERE maLichKham = ? FOR UPDATE");
     $stmt->bind_param("i", $maLichKham);
     $stmt->execute();
     $existingPrescriptionIds = [];
     $prescriptionResult = $stmt->get_result();
 
     while ($prescriptionRow = $prescriptionResult->fetch_assoc()) {
+        $existingStatus = (string)($prescriptionRow['trangThaiPhat'] ?? 'Đã kê');
+        if (in_array($existingStatus, ['Đã phát một phần', 'Đã phát đủ'], true)) {
+            throw new Exception('Đơn thuốc của lượt khám này đã được dược sĩ phát thuốc, không thể ghi đè.');
+        }
         $existingPrescriptionIds[] = (int)$prescriptionRow['maDonThuoc'];
     }
     $stmt->close();
@@ -91,11 +96,15 @@ function syncPrescriptionForRecord(mysqli $conn, int $maLichKham, string $chanDo
         return;
     }
 
+    // Khi bác sĩ hoàn tất hồ sơ có thuốc -> đưa đơn vào hàng đợi dược ('Chờ phát'),
+    // không trừ tồn kho tại đây (việc trừ tồn thực hiện nguyên tử khi dược sĩ phát thuốc).
+    $trangThaiPhat = (!$isDraftSave && !empty($normalizedMedicines)) ? 'Chờ phát' : 'Đã kê';
+
     $stmt = $conn->prepare("
-        INSERT INTO donthuoc (maLichKham, chuanDoan, loiDanBacSi, ngayKeDon, tongTienThuoc)
-        VALUES (?, ?, ?, NOW(), 0)
+        INSERT INTO donthuoc (maLichKham, chuanDoan, loiDanBacSi, ngayKeDon, tongTienThuoc, trangThaiPhat)
+        VALUES (?, ?, ?, NOW(), 0, ?)
     ");
-    $stmt->bind_param("iss", $maLichKham, $chanDoan, $loiDanBacSi);
+    $stmt->bind_param("isss", $maLichKham, $chanDoan, $loiDanBacSi, $trangThaiPhat);
     if (!$stmt->execute()) {
         throw new Exception('Không thể tạo toa thuốc: ' . $stmt->error);
     }
@@ -153,10 +162,11 @@ try {
     $transactionStarted = true;
 
     $stmt = $conn->prepare("
-        SELECT maLichKham, trangThai
+        SELECT maLichKham, trangThai, trangThaiQuyTrinh
         FROM hosobenhan
         WHERE maHoSo = ? AND maBacSi = ? AND isDeleted = 0
         LIMIT 1
+        FOR UPDATE
     ");
     $stmt->bind_param("ss", $maHoSo, $maBacSi);
     $stmt->execute();
@@ -176,49 +186,88 @@ try {
         exit;
     }
 
-    $existingPrescriptionItems = [];
-    $lowStockWarnings = [];
+    $orderStmt = $conn->prepare("
+        SELECT maChiTietChiDinh, trangThai, batBuoc
+        FROM chi_dinh_chi_tiet
+        WHERE maHoSo = ?
+        FOR UPDATE
+    ");
+    $orderStmt->bind_param("s", $maHoSo);
+    $orderStmt->execute();
+    $orderRows = $orderStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $orderStmt->close();
+
+    if (!$isDraftSave) {
+        $completionCheck = clinical_validate_record_completion($orderRows, $chanDoan, $dieuTri);
+        if (!$completionCheck['ok']) {
+            $conn->rollback();
+            $transactionStarted = false;
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'code' => 'CLINICAL_ORDERS_INCOMPLETE',
+                'message' => $completionCheck['reason']
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
     $recordStatus = (string)($record['trangThai'] ?? '');
     $wasCompleted = $recordStatus === 'Đã hoàn thành';
+
+    if (!$isDraftSave && $wasCompleted) {
+        // Idempotent guard: khi 2 request hoàn tất đua nhau, request đến sau thấy đã hoàn tất
+        // thì không ghi đè trạng thái, tồn kho, đơn thuốc hay gửi thông báo lần hai.
+        $conn->commit();
+        $transactionStarted = false;
+        echo json_encode([
+            'success' => true,
+            'alreadyCompleted' => true,
+            'message' => 'Hồ sơ đã được hoàn tất trước đó',
+            'recordStatus' => 'Đã hoàn thành',
+            'lowStockMedicines' => [],
+            'mailStatus' => ['attempted' => false, 'success' => false, 'reason' => 'already_completed'],
+            'notificationStatus' => ['attempted' => false, 'success' => false, 'reason' => 'already_completed']
+        ]);
+        exit;
+    }
+
+    $existingPrescriptionItems = [];
+    $lowStockWarnings = [];
 
     if (!empty($record['maLichKham'])) {
         $existingPrescriptionItems = getPrescriptionItemsByAppointment($conn, (int)$record['maLichKham']);
     }
 
     $normalizedMedicines = normalizePrescriptionItems($medicines);
+    $updatedBy = (int)$_SESSION['id'];
 
     if ($isDraftSave) {
         $stmt = $conn->prepare("
             UPDATE hosobenhan
-            SET chanDoan = ?, dieuTri = ?, ghiChu = ?, trangThai = 'Chưa hoàn thành', ngayHoanThanh = NULL
+            SET chanDoan = ?, dieuTri = ?, ghiChu = ?, trangThai = 'Chưa hoàn thành', ngayHoanThanh = NULL, updatedBy = ?
             WHERE maHoSo = ? AND maBacSi = ? AND isDeleted = 0
         ");
     } else {
         $stmt = $conn->prepare("
             UPDATE hosobenhan
-            SET chanDoan = ?, dieuTri = ?, ghiChu = ?, trangThai = 'Đã hoàn thành', ngayHoanThanh = NOW()
+            SET chanDoan = ?, dieuTri = ?, ghiChu = ?, trangThai = 'Đã hoàn thành', trangThaiQuyTrinh = 'Hoàn tất', ngayHoanThanh = NOW(), updatedBy = ?
             WHERE maHoSo = ? AND maBacSi = ? AND isDeleted = 0
         ");
     }
-    $stmt->bind_param("sssss", $chanDoan, $dieuTri, $ghiChu, $maHoSo, $maBacSi);
+    $stmt->bind_param("sssiss", $chanDoan, $dieuTri, $ghiChu, $updatedBy, $maHoSo, $maBacSi);
 
     if (!$stmt->execute()) {
         throw new Exception('Không thể cập nhật hồ sơ: ' . $stmt->error);
     }
     $stmt->close();
 
-    if (!empty($record['maLichKham'])) {
-        $lowStockWarnings = applyPrescriptionStockDelta(
-            $conn,
-            (int)$record['maLichKham'],
-            $maHoSo,
-            $existingPrescriptionItems,
-            $normalizedMedicines,
-            $wasCompleted,
-            !$isDraftSave
-        );
+    if ($isDraftSave) {
+        clinical_recompute_record_workflow_status($conn, $maHoSo);
+    }
 
-        syncPrescriptionForRecord($conn, (int)$record['maLichKham'], $chanDoan, $loiDanBacSi, $normalizedMedicines);
+    if (!empty($record['maLichKham'])) {
+        syncPrescriptionForRecord($conn, (int)$record['maLichKham'], $chanDoan, $loiDanBacSi, $normalizedMedicines, $isDraftSave);
 
         if (!$isDraftSave) {
             $stmt = $conn->prepare("UPDATE lichkham SET trangThai = 'Hoàn thành' WHERE maLichKham = ? AND maBacSi = ? AND trangThai <> 'Hủy'");

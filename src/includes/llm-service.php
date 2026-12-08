@@ -3,18 +3,28 @@ require_once __DIR__ . '/../config/llm.php';
 
 /**
  * ─── Call AnythingLLM API ───
- * @param string $message The message to send to the AI
+ * @param string $message The message to send to the AI (clean user symptoms for optimal RAG retrieval)
  * @param string $workspaceSlug Workspace slug to target a fixed model/RAG setup
+ * @param string|null $sessionId Optional isolated session ID so requests never share chat history
+ * @param bool $reset Whether to reset the session history before running this request
  * @return array The response array containing 'success', 'data' or 'error'
  */
-function callAnythingLLM(string $message, string $workspaceSlug): array
+function callAnythingLLM(string $message, string $workspaceSlug, ?string $sessionId = null, bool $reset = false): array
 {
     $url = ANYTHINGLLM_BASE_URL . '/api/v1/workspace/' . rawurlencode($workspaceSlug) . '/chat';
 
-    $payload = json_encode([
+    $payloadData = [
         'message' => $message,
         'mode' => 'chat'
-    ], JSON_UNESCAPED_UNICODE);
+    ];
+    if ($sessionId !== null && $sessionId !== '') {
+        $payloadData['sessionId'] = $sessionId;
+    }
+    if ($reset) {
+        $payloadData['reset'] = true;
+    }
+
+    $payload = json_encode($payloadData, JSON_UNESCAPED_UNICODE);
 
     $ch = curl_init($url);
     curl_setopt_array($ch, [

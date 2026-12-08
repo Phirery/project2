@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/app-env.php';
+require_once __DIR__ . '/medical-record-events.php';
+require_once __DIR__ . '/notification-events.php';
 
 function vnpay_get_config(): array
 {
@@ -9,9 +11,9 @@ function vnpay_get_config(): array
     }
 
     $config = [
-        'tmnCode' => getConfigValue('VNPAY_TMNCODE') ?: '8690W4GN',
-        'hashSecret' => getConfigValue('VNPAY_HASH_SECRET') ?: '37S7MUFH9FXW7HXGDLB2NUCVD0M7O2IL',
-        'paymentUrl' => getConfigValue('VNPAY_PAYMENT_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+        'tmnCode' => trim((string)(getConfigValue('VNPAY_TMNCODE') ?? '')),
+        'hashSecret' => trim((string)(getConfigValue('VNPAY_HASH_SECRET') ?? '')),
+        'paymentUrl' => trim((string)(getConfigValue('VNPAY_PAYMENT_URL') ?: 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html')),
         'apiBaseUrl' => rtrim(getConfigValue('APP_API_BASE_URL') ?: '', '/'),
         'frontendBaseUrl' => rtrim(getConfigValue('APP_BASE_URL') ?: APP_BASE_URL, '/'),
         'returnPath' => '/api/payment/vnpay-return.php',
@@ -135,15 +137,18 @@ function vnpay_create_secure_hash(string $hashData, string $hashSecret): string
 function vnpay_build_payment_url(array $params, ?string $hashSecret = null, ?string $paymentBaseUrl = null): string
 {
     $config = vnpay_get_config();
-    $hashSecret = $hashSecret ?: $config['hashSecret'];
-    $paymentBaseUrl = $paymentBaseUrl ?: $config['paymentUrl'];
+    $hashSecret = trim((string)($hashSecret !== null && $hashSecret !== '' ? $hashSecret : $config['hashSecret']));
+    $paymentBaseUrl = trim((string)($paymentBaseUrl !== null && $paymentBaseUrl !== '' ? $paymentBaseUrl : $config['paymentUrl']));
 
-    $hashData = vnpay_build_hash_data($params);
-    $params['vnp_SecureHashType'] = 'HMACSHA512';
-    $params['vnp_SecureHash'] = vnpay_create_secure_hash($hashData, $hashSecret);
+    $normalized = vnpay_normalize_params($params);
+    if (empty($normalized['vnp_TmnCode']) || $hashSecret === '') {
+        throw new RuntimeException('Thiếu cấu hình VNPAY_TMNCODE hoặc VNPAY_HASH_SECRET trong file .env');
+    }
 
-    ksort($params, SORT_STRING);
-    return $paymentBaseUrl . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    $hashData = vnpay_build_hash_data($normalized);
+    $secureHash = vnpay_create_secure_hash($hashData, $hashSecret);
+
+    return $paymentBaseUrl . '?' . $hashData . '&vnp_SecureHash=' . urlencode($secureHash);
 }
 
 function vnpay_response_message(string $responseCode): string
@@ -171,9 +176,9 @@ function vnpay_sanitize_order_info(string $value): string
         return 'Thanh toan dich vu y te';
     }
 
-    $value = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
-    if ($value === false) {
-        $value = trim($value);
+    $translit = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+    if ($translit !== false) {
+        $value = $translit;
     }
 
     $value = preg_replace('/[^A-Za-z0-9 _-]+/', ' ', (string)$value);
@@ -203,11 +208,12 @@ function vnpay_extract_order_id(array $request): int
 function vnpay_verify_signature(array $request, string $hashSecret): array
 {
     $receivedHash = trim((string)($request['vnp_SecureHash'] ?? ''));
+    $hashSecret = trim($hashSecret);
     $hashData = vnpay_build_hash_data($request);
-    $calculatedHash = vnpay_create_secure_hash($hashData, $hashSecret);
+    $calculatedHash = $hashSecret !== '' ? vnpay_create_secure_hash($hashData, $hashSecret) : '';
 
     return [
-        'valid' => $receivedHash !== '' && hash_equals(strtolower($calculatedHash), strtolower($receivedHash)),
+        'valid' => $hashSecret !== '' && $receivedHash !== '' && hash_equals(strtolower($calculatedHash), strtolower($receivedHash)),
         'receivedHash' => $receivedHash,
         'calculatedHash' => $calculatedHash,
         'hashData' => $hashData,
@@ -297,7 +303,10 @@ function vnpay_process_callback(mysqli $conn, array $request): array
         }
 
         $isPaymentSuccess = ($responseCode === '00' && $transactionStatus === '00');
-        $alreadyConfirmed = ($invoice['hoaDonTrangThai'] === 'Đã thanh toán' && $invoice['lichTrangThai'] === 'Đã đặt');
+        $alreadyConfirmed = (
+            $invoice['hoaDonTrangThai'] === 'Đã thanh toán'
+            && in_array($invoice['lichTrangThai'], ['Đã đặt', 'Hoàn thành'], true)
+        );
 
         if ($alreadyConfirmed) {
             $conn->commit();
@@ -318,12 +327,46 @@ function vnpay_process_callback(mysqli $conn, array $request): array
                 "UPDATE hoadon
                  SET trangThai = 'Đã thanh toán',
                      phuongThuc = 'VNPAY',
-                     vnp_TransactionNo = ?
+                     vnp_TransactionNo = ?,
+                     thoiGianThanhToan = COALESCE(thoiGianThanhToan, NOW())
                  WHERE maHoaDon = ?"
             );
             $updateInvoice->bind_param('si', $transactionNo, $maHoaDon);
             $updateInvoice->execute();
             $updateInvoice->close();
+
+            $hdctCheck = $conn->query("SHOW TABLES LIKE 'hoadon_chitiet'");
+            if ($hdctCheck && $hdctCheck->num_rows > 0) {
+                $itemLock = $conn->prepare("
+                    SELECT id, itemKey
+                    FROM hoadon_chitiet
+                    WHERE maHoaDon = ? AND trangThai = 'Chờ thanh toán'
+                    FOR UPDATE
+                ");
+                $itemLock->bind_param('i', $maHoaDon);
+                $itemLock->execute();
+                $pendingLines = $itemLock->get_result()->fetch_all(MYSQLI_ASSOC);
+                $itemLock->close();
+
+                foreach ($pendingLines as $pLine) {
+                    $lineId = (int)$pLine['id'];
+                    $itemKey = (string)$pLine['itemKey'];
+                    $dupCheck = $conn->prepare("SELECT id FROM hoadon_chitiet WHERE paidKey = ? LIMIT 1 FOR UPDATE");
+                    $dupCheck->bind_param('s', $itemKey);
+                    $dupCheck->execute();
+                    $alreadyPaid = $dupCheck->get_result()->fetch_assoc();
+                    $dupCheck->close();
+
+                    if ($alreadyPaid) {
+                        throw new RuntimeException('Khoản mục "' . $itemKey . '" đã được thanh toán trên hóa đơn khác.');
+                    }
+
+                    $markLine = $conn->prepare("UPDATE hoadon_chitiet SET trangThai = 'Đã thanh toán', paidKey = ? WHERE id = ?");
+                    $markLine->bind_param('si', $itemKey, $lineId);
+                    $markLine->execute();
+                    $markLine->close();
+                }
+            }
 
             $updateAppointment = $conn->prepare(
                 "UPDATE lichkham
@@ -334,9 +377,19 @@ function vnpay_process_callback(mysqli $conn, array $request): array
             $maLichKham = (int)$invoice['maLichKham'];
             $updateAppointment->bind_param('i', $maLichKham);
             $updateAppointment->execute();
+            $confirmedAppointment = $updateAppointment->affected_rows > 0;
             $updateAppointment->close();
 
+            if ($confirmedAppointment) {
+                notifyDoctorNewAppointment($conn, $maLichKham);
+            }
+
             $conn->commit();
+
+            try {
+                notifyInvoicePaid($conn, $maHoaDon, (float)($invoice['soTien'] ?? 0), 'VNPAY');
+            } catch (Throwable $ignored) {
+            }
 
             return [
                 'ok' => true,
@@ -375,6 +428,8 @@ function vnpay_process_callback(mysqli $conn, array $request): array
             $updateAppointment->bind_param('ssi', $holdNote, $holdNote, $maLichKham);
             $updateAppointment->execute();
             $updateAppointment->close();
+
+            notifyAppointmentCancelled($conn, $maLichKham, 'hethong', $holdNote);
         }
 
         $updateInvoice = $conn->prepare(

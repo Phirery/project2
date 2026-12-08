@@ -3,9 +3,10 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
 require_once '../../includes/schedule-management.php';
 
-require_role('nhanvien');
+require_permission('reception.checkin');
 
 /**
  * Tạo lịch khám cho bệnh nhân đến trực tiếp (walk-in, Case A/B) với 1 slot còn trống
@@ -91,6 +92,8 @@ try {
 
     $maLichKham = (int)$conn->insert_id;
     $stmt->close();
+
+    notifyDoctorNewAppointment($conn, $maLichKham);
 
     $conn->commit();
 

@@ -3,6 +3,7 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
 
 require_role('benhnhan');
 
@@ -92,7 +93,8 @@ try {
     }
     $updateStmt->close();
     
-    // 4. Thông báo: Đã được xử lý tự động bởi Trigger (check cột nguoiHuy)
+    // 4. Thông báo bác sĩ (thay thế trigger after_lichkham_update)
+    notifyAppointmentCancelled($conn, (int)$maLichKham, 'benhnhan', $lyDo);
     
     // 5. Kiểm tra xem có cần khôi phục suất khám không (hủy trước 12h)
     $shouldRestore = $hoursDiff >= 12;

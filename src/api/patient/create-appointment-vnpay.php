@@ -42,14 +42,6 @@ if ($ngayKham < $today) {
     exit;
 }
 
-if (!isDefaultWorkingScheduleDate($ngayKham)) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Bác sĩ mặc định nghỉ vào Chủ nhật'
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
 try {
     ensureScheduleManagementSchema($conn);
     $conn->begin_transaction();
@@ -70,18 +62,10 @@ try {
         throw new Exception('Bác sĩ không tồn tại hoặc đã ngừng hoạt động');
     }
 
-    $checkOffStmt = $conn->prepare("
-        SELECT COUNT(*) as count
-        FROM ngaynghi
-        WHERE maBacSi = ? AND ngayNghi = ? AND (maCa = ? OR maCa IS NULL)
-    ");
-    $checkOffStmt->bind_param('ssi', $maBacSi, $ngayKham, $maCa);
-    $checkOffStmt->execute();
-    $isDoctorOff = (int)($checkOffStmt->get_result()->fetch_assoc()['count'] ?? 0) > 0;
-    $checkOffStmt->close();
-
-    if ($isDoctorOff) {
-        throw new Exception('Bác sĩ nghỉ trong ca này. Vui lòng chọn bác sĩ hoặc ca khác!');
+    $shiftAvailability = getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, $maCa);
+    if (!$shiftAvailability['working']) {
+        $offMsg = $shiftAvailability['reason'] ?: 'Bác sĩ không có lịch khám trong ca này';
+        throw new Exception($offMsg . '. Vui lòng chọn bác sĩ hoặc ca khác!');
     }
 
     $selectedSlot = getSlotRowById($conn, $maSuat, $ngayKham);

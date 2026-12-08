@@ -3,6 +3,7 @@ require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
 require_once '../../includes/mail-events.php';
+require_once '../../includes/notification-events.php';
 require_once '../../includes/schedule-management.php';
 
 require_role('quantri');
@@ -267,6 +268,7 @@ try {
     try {
         if ($isCancellation) {
             $cancelReason = $lyDoHuy !== '' ? $lyDoHuy : ($finalGhiChu ?? 'Không có lý do cụ thể');
+            notifyAppointmentCancelled($conn, $maLichKham, 'quantri', $cancelReason);
             sendAppointmentCancelledEmails($conn, $maLichKham, 'quantri', $cancelReason);
         } elseif ($isRescheduled) {
             sendAppointmentRescheduledEmails($conn, $maLichKham, $oldSnapshot, 'quantri');

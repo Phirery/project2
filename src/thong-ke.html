@@ -9,7 +9,10 @@
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link id="sidebar-admin-css" rel="stylesheet" href="assets/css/sidebar-admin.css">
     <style>
         .filter-bar {
@@ -53,12 +56,12 @@
         }
 
         .time-btn:hover {
-            border-color: var(--primary-purple);
-            color: var(--primary-purple);
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
         }
 
         .time-btn.active {
-            background: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            background: var(--primary-blue);
             color: white;
             border-color: transparent;
         }
@@ -66,18 +69,31 @@
         .export-btn {
             margin-left: auto;
             padding: 10px 25px;
-            background: linear-gradient(135deg, #28a745, #20c997);
+            background: var(--secondary-green);
             color: white;
             border: none;
             border-radius: 8px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.25s;
         }
 
         .export-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+            background: var(--secondary-green-dark);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .section-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .stats-tab-content {
+            padding: 24px;
         }
 
         .chart-title-wrap {
@@ -116,9 +132,10 @@
 
         .chart-container {
             background: white;
+            border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
         }
 
         .chart-header {
@@ -157,12 +174,12 @@
         }
 
         .chart-type-btn:hover {
-            background: rgba(102, 126, 234, 0.1);
-            color: var(--primary-purple);
+            background: rgba(74, 144, 226, 0.1);
+            color: var(--primary-blue);
         }
 
         .chart-type-btn.active {
-            background: linear-gradient(135deg, var(--primary-purple), var(--primary-blue));
+            background: var(--primary-blue);
             color: white;
         }
 
@@ -177,10 +194,10 @@
 
         .table-container {
             background: white;
+            border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
-            margin-top: 25px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
         }
 
         .table-header {
@@ -197,11 +214,12 @@
         }
 
         .custom-table thead th {
-            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-            color: #495057;
+            background: #F1F5F9;
+            color: #475569;
             font-weight: 600;
             padding: 15px;
             border: none;
+            border-bottom: 2px solid var(--border-color);
             font-size: 0.9rem;
             text-transform: uppercase;
         }
@@ -228,6 +246,9 @@
         }
 
         @media (max-width: 768px) {
+            .stats-tab-content {
+                padding: 15px;
+            }
 
             .filter-bar {
                 flex-direction: column;
@@ -290,7 +311,7 @@
     <div id="sidebar-placeholder"></div>
 
     <div id="page-content" style="display:none;">
-        <div class="filter-bar">
+        <div class="filter-bar" id="statsFilterBar">
             <div class="filter-group">
                 <label><i class="fas fa-calendar me-2"></i>Khoảng thời gian:</label>
                 <div class="time-filter">
@@ -313,153 +334,293 @@
             </button>
         </div>
 
-        <div id="loadingIndicator" class="loading" style="display: none;">
-            <div class="spinner-border text-primary"></div>
-            <p class="mt-3">Đang tải dữ liệu thống kê...</p>
+        <div class="section-card">
+            <ul class="nav nav-tabs custom-tabs" id="statsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="stats-tab-clinical" data-bs-toggle="tab" data-bs-target="#stats-pane-clinical" type="button" role="tab" aria-controls="stats-pane-clinical" aria-selected="true">
+                        <i class="fas fa-chart-bar"></i>Biểu đồ khám bệnh
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stats-tab-revenue" data-bs-toggle="tab" data-bs-target="#stats-pane-revenue" type="button" role="tab" aria-controls="stats-pane-revenue" aria-selected="false">
+                        <i class="fas fa-coins"></i>Doanh thu
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stats-tab-doctors" data-bs-toggle="tab" data-bs-target="#stats-pane-doctors" type="button" role="tab" aria-controls="stats-pane-doctors" aria-selected="false">
+                        <i class="fas fa-user-md"></i>Top 10 bác sĩ
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="stats-tab-operational" data-bs-toggle="tab" data-bs-target="#stats-pane-operational" type="button" role="tab" aria-controls="stats-pane-operational" aria-selected="false">
+                        <i class="fas fa-clipboard-list"></i>Báo cáo vận hành &amp; Audit
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content stats-tab-content">
+                <div id="loadingIndicator" class="loading" style="display: none;">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-3">Đang tải dữ liệu thống kê...</p>
+                </div>
+
+                <!-- Tab 1: Biểu đồ khám bệnh -->
+                <div class="tab-pane fade show active" id="stats-pane-clinical" role="tabpanel" aria-labelledby="stats-tab-clinical">
+                    <div class="chart-row" id="chartsContainer">
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <div class="chart-title-wrap">
+                                    <h5 class="chart-title">Thống kê lịch khám</h5>
+                                    <span class="chart-metric tabular-nums" id="appointmentsHeaderMetric">0 lịch khám</span>
+                                </div>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('appointments', 'bar', this)" aria-label="Biểu đồ cột lịch khám">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('appointments', 'line', this)" aria-label="Biểu đồ đường lịch khám">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="appointmentsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <div class="chart-title-wrap">
+                                    <h5 class="chart-title">Thống kê bệnh nhân</h5>
+                                    <span class="chart-metric tabular-nums" id="patientsHeaderMetric">0 bệnh nhân</span>
+                                </div>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('patients', 'line', this)" aria-label="Biểu đồ đường bệnh nhân">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('patients', 'bar', this)" aria-label="Biểu đồ cột bệnh nhân">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="patientsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-row mb-0">
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <h5 class="chart-title">Lịch khám theo khoa</h5>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('departments', 'doughnut', this)" aria-label="Biểu đồ tròn theo khoa">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('departments', 'bar', this)" aria-label="Biểu đồ cột theo khoa">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="departmentsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <h5 class="chart-title">Trạng thái lịch khám</h5>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('status', 'pie', this)" aria-label="Biểu đồ tròn trạng thái">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('status', 'bar', this)" aria-label="Biểu đồ cột trạng thái">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Doanh thu -->
+                <div class="tab-pane fade" id="stats-pane-revenue" role="tabpanel" aria-labelledby="stats-tab-revenue">
+                    <div class="chart-row">
+                        <div class="chart-container chart-full">
+                            <div class="chart-header">
+                                <div class="chart-title-wrap">
+                                    <h5 class="chart-title">Xu hướng doanh thu thực tế</h5>
+                                    <span class="chart-metric revenue tabular-nums" id="revenueActualHeaderMetric">0đ</span>
+                                </div>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('revenueActual', 'line', this)" aria-label="Biểu đồ đường doanh thu thực tế">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('revenueActual', 'bar', this)" aria-label="Biểu đồ cột doanh thu thực tế">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="revenueActualChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-row mb-0">
+                        <div class="chart-container chart-full">
+                            <div class="chart-header">
+                                <div class="chart-title-wrap">
+                                    <h5 class="chart-title">Xu hướng doanh thu (ước tính)</h5>
+                                    <span class="chart-metric revenue tabular-nums" id="revenueEstimatedHeaderMetric">0đ</span>
+                                </div>
+                                <div class="chart-type-toggle">
+                                    <button type="button" class="chart-type-btn active" onclick="changeChartType('revenue', 'line', this)" aria-label="Biểu đồ đường doanh thu ước tính">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                    <button type="button" class="chart-type-btn" onclick="changeChartType('revenue', 'bar', this)" aria-label="Biểu đồ cột doanh thu ước tính">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="revenueChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Top 10 bác sĩ -->
+                <div class="tab-pane fade" id="stats-pane-doctors" role="tabpanel" aria-labelledby="stats-tab-doctors">
+                    <div class="table-container" id="top10">
+                        <div class="table-header">
+                            <h5 class="chart-title">Top 10 bác sĩ có nhiều lịch khám nhất</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Xếp hạng</th>
+                                        <th>Bác sĩ</th>
+                                        <th>Chuyên khoa</th>
+                                        <th class="text-center">Số lịch khám</th>
+                                        <th class="text-center">Đã hoàn thành</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="topDoctorsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Báo cáo vận hành & Nhật ký Audit (Task 10) -->
+                <div class="tab-pane fade" id="stats-pane-operational" role="tabpanel" aria-labelledby="stats-tab-operational">
+                    <div class="table-container" id="operationalReportSection">
+                        <div class="table-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <h5 class="chart-title mb-1">Báo cáo vận hành theo ngày &amp; Nhật ký Audit</h5>
+                                <div class="small text-secondary">Số lượt CLS, thời gian chờ trung bình, số phiếu phát thuốc, cảnh báo tồn kho và truy vết thao tác.</div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <input type="date" id="opDateFrom" class="form-control form-control-sm" style="width:auto;" aria-label="Từ ngày báo cáo vận hành">
+                                <span class="text-secondary small">đến</span>
+                                <input type="date" id="opDateTo" class="form-control form-control-sm" style="width:auto;" aria-label="Đến ngày báo cáo vận hành">
+                                <button type="button" class="btn btn-primary btn-sm" id="btnLoadOperationalReport">
+                                    <i class="fas fa-sync-alt me-1" aria-hidden="true"></i>Tải báo cáo
+                                </button>
+                                <button type="button" class="btn btn-success btn-sm" id="btnExportOperationalCsv">
+                                    <i class="fas fa-file-csv me-1" aria-hidden="true"></i>Xuất CSV vận hành
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 my-2" id="opSummaryCards">
+                            <div class="col-md-3 col-sm-6">
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="small text-secondary fw-semibold">Tổng lượt CLS</div>
+                                    <div class="fs-5 fw-bold text-primary tabular-nums" id="opTotalCls">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="small text-secondary fw-semibold">Chờ khám / CLS TB</div>
+                                    <div class="fs-5 fw-bold text-dark tabular-nums" id="opAvgWait">—</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="small text-secondary fw-semibold">Phiếu phát thuốc</div>
+                                    <div class="fs-5 fw-bold text-success tabular-nums" id="opTotalDispensed">0</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="small text-secondary fw-semibold">Thuốc chạm ngưỡng tồn</div>
+                                    <div class="fs-5 fw-bold text-danger tabular-nums" id="opLowStockCount">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="opReportState" class="small text-secondary py-2"></div>
+
+                        <h6 class="fw-bold mt-3 mb-2">1. Chỉ số vận hành theo ngày</h6>
+                        <div class="table-responsive mb-4">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Ngày</th>
+                                        <th class="text-center">Check-in</th>
+                                        <th class="text-center">Chờ khám TB</th>
+                                        <th class="text-center">Lượt CLS</th>
+                                        <th class="text-center">Chờ CLS TB</th>
+                                        <th class="text-center">Phiếu phát thuốc</th>
+                                        <th class="text-end">Doanh thu thu ngân</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="opDailyTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-lg-5">
+                                <h6 class="fw-bold mb-2">2. Thuốc sắp hết / chạm ngưỡng cảnh báo</h6>
+                                <div class="table-responsive">
+                                    <table class="custom-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Thuốc</th>
+                                                <th class="text-center">Tồn / Ngưỡng</th>
+                                                <th>HSD</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="opLowStockBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-lg-7">
+                                <h6 class="fw-bold mb-2">3. Nhật ký Audit thao tác gần nhất</h6>
+                                <div class="table-responsive" style="max-height:360px;overflow:auto;">
+                                    <table class="custom-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Thời gian</th>
+                                                <th>Phân hệ</th>
+                                                <th>Trạng thái</th>
+                                                <th>Người thao tác</th>
+                                                <th>Chi tiết</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="opAuditTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <div class="chart-row" id="chartsContainer">
-            <div class="chart-container">
-                <div class="chart-header">
-                    <div class="chart-title-wrap">
-                        <h5 class="chart-title">Thống kê lịch khám</h5>
-                        <span class="chart-metric" id="appointmentsHeaderMetric">0 lịch khám</span>
-                    </div>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('appointments', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('appointments', 'line')">
-                            <i class="fas fa-chart-line"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="appointmentsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-container">
-                <div class="chart-header">
-                    <div class="chart-title-wrap">
-                        <h5 class="chart-title">Thống kê bệnh nhân</h5>
-                        <span class="chart-metric" id="patientsHeaderMetric">0 bệnh nhân</span>
-                    </div>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('patients', 'line')">
-                            <i class="fas fa-chart-line"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('patients', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="patientsChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="chart-row">
-            <div class="chart-container">
-                <div class="chart-header">
-                    <h5 class="chart-title">Lịch khám theo khoa</h5>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('departments', 'doughnut')">
-                            <i class="fas fa-chart-pie"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('departments', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="departmentsChart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-container">
-                <div class="chart-header">
-                    <h5 class="chart-title">Trạng thái lịch khám</h5>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('status', 'pie')">
-                            <i class="fas fa-chart-pie"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('status', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="statusChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="chart-row">
-            <div class="chart-container chart-full">
-                <div class="chart-header">
-                    <div class="chart-title-wrap">
-                        <h5 class="chart-title">Xu hướng doanh thu thực tế</h5>
-                        <span class="chart-metric revenue" id="revenueActualHeaderMetric">0đ</span>
-                    </div>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('revenueActual', 'line')">
-                            <i class="fas fa-chart-line"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('revenueActual', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="revenueActualChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="chart-row">
-            <div class="chart-container chart-full">
-                <div class="chart-header">
-                    <div class="chart-title-wrap">
-                        <h5 class="chart-title">Xu hướng doanh thu (ước tính)</h5>
-                        <span class="chart-metric revenue" id="revenueEstimatedHeaderMetric">0đ</span>
-                    </div>
-                    <div class="chart-type-toggle">
-                        <button class="chart-type-btn active" onclick="changeChartType('revenue', 'line')">
-                            <i class="fas fa-chart-line"></i>
-                        </button>
-                        <button class="chart-type-btn" onclick="changeChartType('revenue', 'bar')">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="chart-wrapper">
-                    <canvas id="revenueChart"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <div class="table-container" id="top10">
-            <div class="table-header">
-                <h5 class="chart-title">Top 10 bác sĩ có nhiều lịch khám nhất</h5>
-            </div>
-            <div class="table-responsive">
-                <table class="custom-table">
-                    <thead>
-                        <tr>
-                            <th>Xếp hạng</th>
-                            <th>Bác sĩ</th>
-                            <th>Chuyên khoa</th>
-                            <th class="text-center">Số lịch khám</th>
-                            <th class="text-center">Đã hoàn thành</th>
-                        </tr>
-                    </thead>
-                    <tbody id="topDoctorsTable"></tbody>
-                </table>
-            </div>
-        </div>
-
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
@@ -473,14 +634,31 @@
         let statsData = null;
 
         document.addEventListener('DOMContentLoaded', function () {
+            initOperationalDateDefaults();
             loadStatistics();
+            loadOperationalReport();
+            document.getElementById('btnLoadOperationalReport')?.addEventListener('click', loadOperationalReport);
+            document.getElementById('btnExportOperationalCsv')?.addEventListener('click', exportOperationalCsv);
             document.getElementById('dateFrom').addEventListener('change', handleCustomDateFilterChange);
             document.getElementById('dateTo').addEventListener('change', handleCustomDateFilterChange);
             document.getElementById('dateFrom').addEventListener('input', handleCustomDateFilterChange);
             document.getElementById('dateTo').addEventListener('input', handleCustomDateFilterChange);
-            // Mobile menu
-            // Scroll to top
-            // Auto refresh notification
+
+            const statsTabsEl = document.getElementById('statsTabs');
+            if (statsTabsEl) {
+                statsTabsEl.addEventListener('shown.bs.tab', (e) => {
+                    const targetSelector = e.target?.getAttribute('data-bs-target') || '';
+                    const filterBar = document.getElementById('statsFilterBar');
+                    if (filterBar) {
+                        filterBar.style.display = targetSelector === '#stats-pane-operational' ? 'none' : 'flex';
+                    }
+                    Object.values(charts).forEach((chart) => {
+                        if (chart && typeof chart.resize === 'function') {
+                            chart.resize();
+                        }
+                    });
+                });
+            }
         });
 
         function changeTimeFilter(filter) {
@@ -512,7 +690,6 @@
 
         async function loadStatistics(dateFrom = null, dateTo = null) {
             document.getElementById('loadingIndicator').style.display = 'block';
-            document.getElementById('chartsContainer').style.display = 'none';
 
             try {
                 let url = `${API_BASE_ADMIN}/statistics-data.php?filter=${currentFilter}`;
@@ -540,7 +717,6 @@
                 handleSessionExpired("fetch_failed");
             } finally {
                 document.getElementById('loadingIndicator').style.display = 'none';
-                document.getElementById('chartsContainer').style.display = 'grid';
             }
         }
 
@@ -587,8 +763,8 @@
                     datasets: [{
                         label: 'Số lịch khám',
                         data: data.values,
-                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
-                        borderColor: 'rgba(102, 126, 234, 1)',
+                        backgroundColor: 'rgba(74, 144, 226, 0.8)',
+                        borderColor: 'rgba(74, 144, 226, 1)',
                         borderWidth: 2
                     }]
                 },
@@ -636,7 +812,7 @@
                         label: 'Số lịch khám',
                         data: data.values,
                         backgroundColor: [
-                            'rgba(102, 126, 234, 0.8)',
+                            'rgba(74, 144, 226, 0.8)',
                             'rgba(0, 174, 239, 0.8)',
                             'rgba(40, 167, 69, 0.8)',
                             'rgba(255, 193, 7, 0.8)',
@@ -744,12 +920,15 @@
             });
         }
 
-        function changeChartType(chartName, type) {
+        function changeChartType(chartName, type, btnEl = null) {
             if (!charts[chartName]) return;
 
             const container = charts[chartName].canvas.closest('.chart-container');
             container.querySelectorAll('.chart-type-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.closest('.chart-type-btn').classList.add('active');
+            const targetBtn = btnEl || (typeof event !== 'undefined' ? event.target?.closest('.chart-type-btn') : null);
+            if (targetBtn) {
+                targetBtn.classList.add('active');
+            }
 
             charts[chartName].config.type = type;
 
@@ -779,7 +958,7 @@
                 return `
                     <tr>
                         <td>
-                            <strong style="font-size: 1.2rem; color: ${index < 3 ? 'var(--primary-purple)' : '#666'};">
+                            <strong style="font-size: 1.2rem; color: ${index < 3 ? 'var(--primary-blue)' : '#666'};">
                                 #${index + 1}
                             </strong>
                         </td>
@@ -789,7 +968,7 @@
                         </td>
                         <td>${doctor.tenChuyenKhoa || 'N/A'}</td>
                         <td class="text-center">
-                            <strong style="color: var(--primary-purple);">${doctor.total}</strong>
+                            <strong style="color: var(--primary-blue);">${doctor.total}</strong>
                         </td>
                         <td class="text-center">
                             <strong style="color: #28a745;">${doctor.completed}</strong>
@@ -853,6 +1032,105 @@
 
         function scrollToSection(id) {
             document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function opEscape(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function initOperationalDateDefaults() {
+            const toEl = document.getElementById('opDateTo');
+            const fromEl = document.getElementById('opDateFrom');
+            if (!toEl || !fromEl) return;
+            const now = new Date();
+            const from = new Date(now.getTime() - 6 * 86400000);
+            const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            toEl.value = toIso(now);
+            fromEl.value = toIso(from);
+        }
+
+        async function loadOperationalReport() {
+            const fromVal = document.getElementById('opDateFrom')?.value || '';
+            const toVal = document.getElementById('opDateTo')?.value || '';
+            const stateEl = document.getElementById('opReportState');
+            if (fromVal && toVal && fromVal > toVal) {
+                showAlert('error', 'Ngày bắt đầu báo cáo vận hành phải nhỏ hơn hoặc bằng ngày kết thúc.');
+                return;
+            }
+
+            if (stateEl) stateEl.textContent = 'Đang tải báo cáo vận hành...';
+            try {
+                const qs = new URLSearchParams();
+                if (fromVal) qs.set('dateFrom', fromVal);
+                if (toVal) qs.set('dateTo', toVal);
+                const res = await fetch(`${API_BASE_ADMIN}/operational-report.php?${qs.toString()}`, {
+                    credentials: 'include'
+                });
+                const payload = await res.json();
+                if (!res.ok || !payload.success || !payload.data) {
+                    throw new Error(payload.message || 'Không thể tải báo cáo vận hành.');
+                }
+
+                const data = payload.data;
+                const s = data.summary || {};
+                document.getElementById('opTotalCls').textContent = String(s.totalCLS ?? 0);
+                const waitK = s.avgWaitKhamPhut !== null && s.avgWaitKhamPhut !== undefined ? `${s.avgWaitKhamPhut}p` : '—';
+                const waitC = s.avgWaitClsPhut !== null && s.avgWaitClsPhut !== undefined ? `${s.avgWaitClsPhut}p` : '—';
+                document.getElementById('opAvgWait').textContent = `${waitK} / ${waitC}`;
+                document.getElementById('opTotalDispensed').textContent = String(s.totalDispensed ?? 0);
+                document.getElementById('opLowStockCount').textContent = String(s.lowStockCount ?? 0);
+
+                const dailyBody = document.getElementById('opDailyTableBody');
+                dailyBody.innerHTML = (data.dailyMetrics || []).map((d) => `
+                    <tr>
+                        <td><strong>${opEscape(d.ngay)}</strong></td>
+                        <td class="text-center">${d.soLuotCheckIn}</td>
+                        <td class="text-center">${d.thoiGianChoKhamPhut !== null ? `${d.thoiGianChoKhamPhut} phút` : '—'}</td>
+                        <td class="text-center">${d.soLuotCLS}</td>
+                        <td class="text-center">${d.thoiGianChoClsPhut !== null ? `${d.thoiGianChoClsPhut} phút` : '—'}</td>
+                        <td class="text-center">${d.soDonPhat}</td>
+                        <td class="text-end fw-semibold">${Math.round(Number(d.doanhThuThuNgan || 0)).toLocaleString('vi-VN')}đ</td>
+                    </tr>
+                `).join('') || '<tr><td colspan="7" class="text-center text-secondary">Chưa có dữ liệu</td></tr>';
+
+                const lowBody = document.getElementById('opLowStockBody');
+                lowBody.innerHTML = (data.lowStockMedicines || []).map((m) => `
+                    <tr>
+                        <td><strong>${opEscape(m.tenThuoc)}</strong><br><small class="text-secondary">${opEscape(m.donViTinh || '')}</small></td>
+                        <td class="text-center"><span class="badge bg-danger">${m.soLuongTon}</span> / ${m.nguongCanhBao}</td>
+                        <td>${opEscape(m.hanSuDung || '—')}</td>
+                    </tr>
+                `).join('') || '<tr><td colspan="3" class="text-center text-success">Không có thuốc chạm ngưỡng tồn</td></tr>';
+
+                const auditBody = document.getElementById('opAuditTableBody');
+                auditBody.innerHTML = (data.auditTrail || []).map((a) => `
+                    <tr>
+                        <td class="small">${opEscape(a.thoiGian)}</td>
+                        <td><span class="badge bg-light text-dark border">${opEscape(a.phanHe)}</span></td>
+                        <td class="small fw-semibold">${opEscape(a.trangThai)}</td>
+                        <td class="small">${opEscape(a.nguoiThaoTac)}</td>
+                        <td class="small text-secondary">${opEscape(a.maDoiTuong)} — ${opEscape(a.chiTiet)}</td>
+                    </tr>
+                `).join('') || '<tr><td colspan="5" class="text-center text-secondary">Chưa có nhật ký</td></tr>';
+
+                if (stateEl) stateEl.textContent = '';
+            } catch (err) {
+                if (stateEl) stateEl.textContent = err.message || 'Lỗi tải báo cáo vận hành.';
+            }
+        }
+
+        function exportOperationalCsv() {
+            const fromVal = document.getElementById('opDateFrom')?.value || '';
+            const toVal = document.getElementById('opDateTo')?.value || '';
+            const qs = new URLSearchParams();
+            if (fromVal) qs.set('dateFrom', fromVal);
+            if (toVal) qs.set('dateTo', toVal);
+            window.location.href = `${API_BASE_ADMIN}/export-operational-csv.php?${qs.toString()}`;
         }
     </script>
 </body>

@@ -1,5 +1,9 @@
 src/DEPLOY_CHECKLIST.md
 src/database/migrations/*
+src/.env
+src/.env_host
+.env
+*.local.php
 docs
 .agents
 .codegraph

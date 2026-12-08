@@ -2,6 +2,9 @@
     'use strict';
 
     const DEFAULT_DB_AVATAR_KEY = 'samples/paper.png';
+    const SIDEBAR_HTML_CACHE_KEY = 'eden_sidebar_html_doctor_v1';
+    const DOCTOR_PROFILE_CACHE_KEY = 'eden_doctor_profile_v1';
+
     const doctorHelper = window.DoctorPageHelper || {};
     const COMPONENT_PATH = doctorHelper.componentPath || window.COMPONENT_PATH || 'components/';
     const API_BASE_DOCTOR = doctorHelper.doctorApiBase || window.API_BASE_DOCTOR || '';
@@ -9,27 +12,106 @@
 
     window.DOCTOR_INFO = window.DOCTOR_INFO || {};
 
+    function readSessionCache(key) {
+        try {
+            return sessionStorage.getItem(key);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeSessionCache(key, value) {
+        try {
+            sessionStorage.setItem(key, value);
+        } catch (e) {
+            // Ignore storage errors
+        }
+    }
+
+    function readJsonCache(key) {
+        const raw = readSessionCache(key);
+        if (!raw) return null;
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearDoctorCache() {
+        try {
+            sessionStorage.removeItem(DOCTOR_PROFILE_CACHE_KEY);
+            sessionStorage.removeItem(SIDEBAR_HTML_CACHE_KEY);
+        } catch (e) {
+            // Ignore
+        }
+    }
+
+    function mountSidebarHtml(html) {
+        const placeholder = document.getElementById('sidebar-placeholder');
+        if (placeholder) {
+            placeholder.innerHTML = html;
+        }
+        movePageContent();
+        loadSidebarCSS();
+        setupMobileMenu();
+        setupScrollEffects();
+        setActiveNavLink();
+        updatePageTitle();
+        document.body.classList.add('sidebar-ready');
+    }
+
+    function applyDoctorVisualContext(profile) {
+        if (!profile) return;
+        const doctorName = profile.tenBacSi || 'Bác sĩ';
+        const firstLetters = doctorName.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase() || 'BS';
+
+        window.DOCTOR_INFO = {
+            id: profile.id || null,
+            tenBacSi: doctorName,
+            avatar: profile.avatar || '',
+            vaiTro: 'bacsi'
+        };
+
+        ['doctorName', 'sidebarDoctorName'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.textContent !== doctorName) {
+                el.textContent = doctorName;
+            }
+        });
+
+        renderDoctorHeaderAvatars(profile.avatar || '', firstLetters);
+
+        if (typeof profile.unreadCount === 'number') {
+            applyUnreadBadges(profile.unreadCount);
+        }
+    }
+
     async function loadSidebar() {
+        const cachedHtml = readSessionCache(SIDEBAR_HTML_CACHE_KEY);
+        const cachedProfile = readJsonCache(DOCTOR_PROFILE_CACHE_KEY);
+
+        if (cachedHtml) {
+            mountSidebarHtml(cachedHtml);
+            if (cachedProfile) {
+                applyDoctorVisualContext(cachedProfile);
+            }
+            initRevalidation();
+            return;
+        }
+
         try {
             const response = await fetch(COMPONENT_PATH + 'sidebar-doctor.html');
             const html = await response.text();
-
-            // Insert sidebar into placeholder
-            const placeholder = document.getElementById('sidebar-placeholder');
-            if (placeholder) {
-                placeholder.innerHTML = html;
+            writeSessionCache(SIDEBAR_HTML_CACHE_KEY, html);
+            mountSidebarHtml(html);
+            if (cachedProfile) {
+                applyDoctorVisualContext(cachedProfile);
             }
-
-            // Move page content into doctor content area
-            movePageContent();
-
-            // Load CSS
-            loadSidebarCSS();
-
-            // Initialize after loading
-            initSidebar();
+            initRevalidation();
         } catch (error) {
             console.error('Error loading sidebar:', error);
+            document.body.classList.add('sidebar-ready');
         }
     }
 
@@ -45,7 +127,6 @@
     }
 
     function loadSidebarCSS() {
-        // Check if CSS already loaded
         if (document.getElementById('sidebar-doctor-css')) return;
 
         const link = document.createElement('link');
@@ -55,15 +136,9 @@
         document.head.appendChild(link);
     }
 
-    function initSidebar() {
+    function initRevalidation() {
         loadDoctorInfo();
         loadUnreadNotificationsCount();
-        setupMobileMenu();
-        setupScrollEffects();
-        setActiveNavLink();
-        updatePageTitle();
-
-        // Auto refresh notification count every 30 seconds
         setInterval(loadUnreadNotificationsCount, 30000);
     }
 
@@ -74,25 +149,50 @@
     }
 
     function renderDoctorHeaderAvatars(avatarUrl, fallbackText) {
+        const useImage = hasCustomAvatar(avatarUrl);
+        const nextKey = useImage ? `img:${avatarUrl}` : `text:${fallbackText}`;
+
         document.querySelectorAll('#sidebarUserAvatar, #topUserAvatar').forEach(el => {
+            if (!el) return;
+            if (el.dataset.avatarKey === nextKey) return;
+
+            el.dataset.avatarKey = nextKey;
             el.innerHTML = '';
             el.style.overflow = 'hidden';
 
-            if (hasCustomAvatar(avatarUrl)) {
+            const fallbackSpan = document.createElement('span');
+            fallbackSpan.className = 'user-avatar-fallback';
+            fallbackSpan.textContent = fallbackText;
+            el.appendChild(fallbackSpan);
+
+            if (useImage) {
                 const img = document.createElement('img');
+                img.className = 'user-avatar-img';
                 img.src = avatarUrl;
                 img.alt = 'Avatar bác sĩ';
-                img.style.width = '100%';
-                img.style.height = '100%';
-                img.style.objectFit = 'cover';
-                img.style.borderRadius = '50%';
                 img.onerror = () => {
-                    el.innerHTML = '';
-                    el.textContent = fallbackText;
+                    img.remove();
+                    el.dataset.avatarKey = `text:${fallbackText}`;
                 };
                 el.appendChild(img);
-            } else {
-                el.textContent = fallbackText;
+            }
+        });
+    }
+
+    function applyUnreadBadges(count) {
+        const safeCount = Number(count || 0);
+        ['topNotifBadge', 'sidebarNotifBadge'].forEach(id => {
+            const badge = document.getElementById(id);
+            if (!badge) return;
+            if (safeCount > 0) {
+                if (badge.textContent !== String(safeCount)) {
+                    badge.textContent = String(safeCount);
+                }
+                if (badge.style.display !== 'inline-block') {
+                    badge.style.display = 'inline-block';
+                }
+            } else if (badge.style.display !== 'none') {
+                badge.style.display = 'none';
             }
         });
     }
@@ -106,33 +206,22 @@
             const data = await response.json();
 
             if (data.success) {
-                const doctorName = data.data.tenBacSi || 'Bác sĩ';
-                const firstLetters = doctorName.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase() || 'BS';
-
-                // Store in global variable
-                window.DOCTOR_INFO = {
+                const prev = readJsonCache(DOCTOR_PROFILE_CACHE_KEY) || {};
+                const profile = {
                     id: data.data.maBacSi,
-                    tenBacSi: doctorName,
-                    vaiTro: 'bacsi'
+                    tenBacSi: data.data.tenBacSi || 'Bác sĩ',
+                    avatar: data.data.avatar || '',
+                    unreadCount: typeof prev.unreadCount === 'number' ? prev.unreadCount : undefined,
                 };
-
-                // Update all username displays
-                const userNameElements = [
-                    'doctorName',
-                    'sidebarDoctorName'
-                ];
-                userNameElements.forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = doctorName;
-                });
-
-                // Update avatar
-                renderDoctorHeaderAvatars(data.data.avatar, firstLetters);
+                writeSessionCache(DOCTOR_PROFILE_CACHE_KEY, JSON.stringify(profile));
+                applyDoctorVisualContext(profile);
             } else {
+                clearDoctorCache();
                 handleSessionExpired(data.message || null);
             }
         } catch (error) {
             console.error('Error loading doctor info:', error);
+            clearDoctorCache();
             handleSessionExpired('fetch_failed');
         }
     }
@@ -143,23 +232,15 @@
                 credentials: 'include'
             });
             const data = await response.json();
+            const count = data.success ? Number(data.count || 0) : 0;
 
-            const badges = [
-                'topNotifBadge',
-                'sidebarNotifBadge'
-            ];
+            applyUnreadBadges(count);
 
-            badges.forEach(id => {
-                const badge = document.getElementById(id);
-                if (badge) {
-                    if (data.success && data.count > 0) {
-                        badge.textContent = data.count;
-                        badge.style.display = 'inline-block';
-                    } else {
-                        badge.style.display = 'none';
-                    }
-                }
-            });
+            const prev = readJsonCache(DOCTOR_PROFILE_CACHE_KEY);
+            if (prev) {
+                prev.unreadCount = count;
+                writeSessionCache(DOCTOR_PROFILE_CACHE_KEY, JSON.stringify(prev));
+            }
         } catch (error) {
             console.error('Error loading notification count:', error);
         }
@@ -171,20 +252,19 @@
         const mobileOverlay = document.getElementById('mobileOverlay');
 
         if (!menuToggle || !sidebar || !mobileOverlay) return;
+        if (menuToggle.dataset.bound === '1') return;
+        menuToggle.dataset.bound = '1';
 
-        // Toggle sidebar
         menuToggle.addEventListener('click', () => {
             sidebar.classList.toggle('active');
             mobileOverlay.classList.toggle('active');
             document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
         });
 
-        // Close sidebar on overlay click
         mobileOverlay.addEventListener('click', () => {
             closeMobileSidebar();
         });
 
-        // Close sidebar on menu item click (mobile only)
         const menuLinks = sidebar.querySelectorAll('.sidebar-menu a');
         menuLinks.forEach(link => {
             link.addEventListener('click', () => {
@@ -206,8 +286,8 @@
 
     function setupScrollEffects() {
         const scrollBtn = document.getElementById('scrollTopBtn');
-
-        if (!scrollBtn) return;
+        if (!scrollBtn || scrollBtn.dataset.bound === '1') return;
+        scrollBtn.dataset.bound = '1';
 
         window.addEventListener('scroll', () => {
             scrollBtn.style.display = window.scrollY > 300 ? 'flex' : 'none';
@@ -222,8 +302,10 @@
             const linkPage = link.getAttribute('data-page');
             if (currentPage.includes(linkPage)) {
                 link.classList.add('active');
+                link.setAttribute('aria-current', 'page');
             } else {
                 link.classList.remove('active');
+                link.removeAttribute('aria-current');
             }
         });
     }
@@ -239,15 +321,15 @@
             'lich-kham.html': '<i class="fas fa-calendar-check me-2"></i>Lịch Khám',
             'benh-nhan.html': '<i class="fas fa-user-injured me-2"></i>Bệnh Nhân',
             'ho-so-benh-an.html': '<i class="fas fa-file-medical me-2"></i>Hồ Sơ Bệnh Án',
-            'thong-bao-bac-si.html': '<i class="fas fa-bell me-2"></i>Thông Báo'
+            'thong-bao-bac-si.html': '<i class="fas fa-bell me-2"></i>Thông Báo',
+            'tai-khoan-ca-nhan.html': '<i class="fas fa-user-circle me-2"></i>Tài Khoản'
         };
 
         pageTitle.innerHTML = pageTitles[currentPage] || '<i class="fas fa-chart-line me-2"></i>Dashboard';
     }
 
-    // === Global functions ===
-
     window.handleLogout = async function () {
+        clearDoctorCache();
         try {
             const response = await fetch(`${API_BASE_AUTH}/logout.php`, {
                 method: 'POST',
@@ -273,13 +355,14 @@
     window.handleSessionExpired = function (msg) {
         if (
             !msg ||
-            msg === "fetch_failed" ||
+            msg === 'fetch_failed' ||
             msg.includes('Phiên đăng nhập') ||
             msg.includes('Không có quyền') ||
             msg.includes('Chưa đăng nhập')
         ) {
+            clearDoctorCache();
             showAlert('error', 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
-            setTimeout(() => window.location.href = 'login.html', 500);
+            setTimeout(() => { window.location.href = 'login.html'; }, 500);
         }
     };
 
@@ -372,12 +455,11 @@
         }, 4000);
     };
 
-    if (document.readyState === 'loading') {
+    if (document.getElementById('sidebar-placeholder')) {
+        loadSidebar();
+    } else if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', loadSidebar);
     } else {
         loadSidebar();
     }
-
 })();
-
-console.log('%c✅ Sidebar Doctor loaded', 'color: #4A90E2; font-size: 12px;');

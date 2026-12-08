@@ -56,9 +56,16 @@ if ($_FILES['avatar']['size'] > $maxBytes) {
 }
 
 try {
-    $publicId = 'doctor_admin_' . date('YmdHis') . '_' . random_int(1000, 9999);
+    $scope = strtolower(trim((string)($_POST['scope'] ?? 'doctors')));
+    if ($scope === 'staff') {
+        $folder = 'eden_health/avatars/staff';
+        $publicId = 'staff_admin_' . date('YmdHis') . '_' . random_int(1000, 9999);
+    } else {
+        $folder = 'eden_health/avatars/doctors';
+        $publicId = 'doctor_admin_' . date('YmdHis') . '_' . random_int(1000, 9999);
+    }
     $uploadResult = cloudinaryUpload($tmpPath, [
-        'folder' => 'eden_health/avatars/doctors',
+        'folder' => $folder,
         'public_id' => $publicId
     ]);
 

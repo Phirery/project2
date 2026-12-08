@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/validation-helper.php';
 
 require_role('quantri');
 
@@ -49,9 +50,11 @@ try {
         throw new Exception('Email đã tồn tại!');
     }
     
-    if (strtotime($ngaySinh) > time()) {
-        throw new Exception('Ngày sinh không được vượt quá ngày hiện tại!');
+    $birthCheck = validateBirthDate($ngaySinh, false);
+    if (!$birthCheck['valid']) {
+        throw new Exception($birthCheck['message']);
     }
+    $ngaySinh = $birthCheck['value'];
     // Update nguoidung
     $updateUserSql = "UPDATE nguoidung SET 
                       tenDangNhap = '$tenDangNhap',

@@ -11,15 +11,13 @@ if (empty($maBacSi) || empty($ngayKham) || empty($maCa)) {
     echo json_encode([
         'success' => false,
         'message' => 'Thiếu thông tin'
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 try {
     ensureScheduleManagementSchema($conn);
-    $isDefaultOffDay = isScheduleSunday($ngayKham);
 
-    // Bác sĩ đã xóa mềm thì không trả về slot
     $doctorStmt = $conn->prepare("
         SELECT COUNT(*) AS count
         FROM bacsi bs
@@ -40,25 +38,16 @@ try {
         exit;
     }
 
-    // Kiểm tra xem bác sĩ có nghỉ ca này không
-    $checkStmt = $conn->prepare("
-        SELECT COUNT(*) as count 
-        FROM ngaynghi 
-        WHERE maBacSi = ? AND ngayNghi = ? AND (maCa = ? OR maCa IS NULL)
-    ");
-    $checkStmt->bind_param("ssi", $maBacSi, $ngayKham, $maCa);
-    $checkStmt->execute();
-    $checkResult = $checkStmt->get_result();
-    $isOff = $checkResult->fetch_assoc()['count'] > 0;
-    $checkStmt->close();
-    
+    $shiftAvailability = getDoctorShiftAvailability($conn, $maBacSi, $ngayKham, (int)$maCa);
+    $isOff = !$shiftAvailability['working'];
+
     $slots = array_values(array_filter(
         getScheduleSlotsForDate($conn, $ngayKham),
         function ($slot) use ($maCa) {
             return (int)$slot['maCa'] === (int)$maCa;
         }
     ));
-    
+
     $availableSlots = [];
     foreach ($slots as $row) {
         $isBooked = findDoctorOverlap(
@@ -73,14 +62,15 @@ try {
             'maSuat' => $row['maSuat'],
             'gioBatDau' => $row['gioBatDau'],
             'gioKetThuc' => $row['gioKetThuc'],
-            'available' => !$isDefaultOffDay && !$isOff && !$isBooked
+            'available' => !$isOff && !$isBooked
         ];
     }
-    
+
     echo json_encode([
         'success' => true,
         'data' => $availableSlots,
-        'doctorOff' => $isOff || $isDefaultOffDay
+        'doctorOff' => $isOff,
+        'offReason' => $shiftAvailability['reason']
     ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     echo json_encode([

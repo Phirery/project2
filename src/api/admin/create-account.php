@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/validation-helper.php';
 
 require_role('quantri');
 
@@ -139,9 +140,11 @@ try {
         if (!in_array($gioiTinh, ['nam', 'nu', 'khac'], true)) {
             throw new Exception('Giới tính bệnh nhân không hợp lệ');
         }
-        if (strtotime($ngaySinh) === false || strtotime($ngaySinh) > time()) {
-            throw new Exception('Ngày sinh không hợp lệ');
+        $birthCheck = validateBirthDate($ngaySinh, false);
+        if (!$birthCheck['valid']) {
+            throw new Exception($birthCheck['message']);
         }
+        $ngaySinh = $birthCheck['value'];
 
         $maBenhNhan = 'BN' . date('YmdHi') . sprintf('%03d', rand(0, 999));
         $stmtInsertPatient = $conn->prepare("

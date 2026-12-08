@@ -2,6 +2,7 @@
 require_once '../../config/cors.php';
 require_once '../../config/db.php';
 require_once '../../config/session.php';
+require_once '../../includes/validation-helper.php';
 
 require_role('quantri');
 
@@ -57,9 +58,11 @@ try {
     $random = str_pad(rand(0, 999), 3, '0', STR_PAD_LEFT);
     $maBenhNhan = $prefix . $timestamp . $random;
 
-    if (strtotime($ngaySinh) > time()) {
-        throw new Exception('Ngày sinh không được vượt quá ngày hiện tại!');
+    $birthCheck = validateBirthDate($ngaySinh, false);
+    if (!$birthCheck['valid']) {
+        throw new Exception($birthCheck['message']);
     }
+    $ngaySinh = $birthCheck['value'];
 
     // Insert benhnhan
     $insertPatientSql = "INSERT INTO benhnhan (nguoiDungId, maBenhNhan, tenBenhNhan, ngaySinh, gioiTinh, soTheBHYT) 

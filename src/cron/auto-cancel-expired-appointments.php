@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/mail-events.php';
+require_once __DIR__ . '/../includes/notification-events.php';
 require_once __DIR__ . '/../includes/vnpay.php';
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
@@ -99,6 +100,7 @@ try {
 
         foreach ($expiredHoldIds as $maLichKham) {
             try {
+                notifyAppointmentCancelled($conn, $maLichKham, 'hethong', 'Quá hạn thanh toán VNPay');
                 sendAppointmentCancelledEmails(
                     $conn,
                     $maLichKham,
@@ -153,6 +155,7 @@ try {
 
         if ($summary['affectedRows'] > 0) {
             foreach ($appointmentIds as $maLichKham) {
+                notifyAppointmentCancelled($conn, $maLichKham, 'hethong', 'Quá thời gian khám trong ngày');
                 $mailResult = sendAppointmentCancelledEmails(
                     $conn,
                     $maLichKham,

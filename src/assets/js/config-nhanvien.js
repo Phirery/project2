@@ -14,14 +14,28 @@ const API_BASE_AUTH = window.API_ENDPOINTS?.auth || `${FALLBACK_API_ROOT}/auth`;
 // Component Paths (relative to staff pages)
 const COMPONENT_PATH = 'components/';
 
-// Staff Info Storage
+// Staff Info & RBAC Storage
 let STAFF_INFO = {
     id: null,
+    maNhanVien: null,
     tenDangNhap: 'Nhân viên',
     tenNhanVien: 'Nhân viên',
     loaiNhanVien: null,
-    vaiTro: 'nhanvien'
+    vaiTro: 'nhanvien',
+    isDemo: false,
+    roles: [],
+    permissions: [],
+    modules: []
 };
+
+function staffHasPermission(requiredPermission) {
+    if (!requiredPermission) return true;
+    const perms = Array.isArray(STAFF_INFO.permissions) ? STAFF_INFO.permissions : [];
+    if (Array.isArray(requiredPermission)) {
+        return requiredPermission.some((p) => perms.includes(p));
+    }
+    return perms.includes(requiredPermission);
+}
 
 function formatDateTime(dateString) {
     if (!dateString) return 'N/A';
@@ -149,21 +163,7 @@ function showAlert(type, message) {
 function animateNumber(elementId, targetNumber) {
     const element = document.getElementById(elementId);
     if (!element) return;
-
-    let currentNumber = 0;
-    const increment = targetNumber / 50;
-    const duration = 1000;
-    const stepTime = duration / 50;
-
-    const timer = setInterval(() => {
-        currentNumber += increment;
-        if (currentNumber >= targetNumber) {
-            element.textContent = targetNumber.toLocaleString('vi-VN');
-            clearInterval(timer);
-        } else {
-            element.textContent = Math.floor(currentNumber).toLocaleString('vi-VN');
-        }
-    }, stepTime);
+    element.textContent = Number(targetNumber || 0).toLocaleString('vi-VN');
 }
 
 function handleSessionExpired(msg) {
