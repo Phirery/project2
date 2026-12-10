@@ -115,11 +115,27 @@ try {
         $metrics['billing'] = [
             'unpaidInvoices' => countSingleInt(
                 $conn,
-                "SELECT COUNT(*) AS total FROM hoadon WHERE trangThai = 'Chưa thanh toán'"
+                "SELECT COUNT(*) AS total
+                 FROM hoadon hd
+                 JOIN lichkham lk ON hd.maLichKham = lk.maLichKham
+                 WHERE hd.trangThai = 'Chưa thanh toán'
+                   AND lk.trangThai NOT IN ('Hủy', 'Chờ')
+                   AND (
+                       hd.loaiHoaDon = 'DatLich'
+                       OR EXISTS (
+                           SELECT 1
+                           FROM hoadon_chitiet c
+                           WHERE c.maHoaDon = hd.maHoaDon
+                             AND c.trangThai = 'Chờ thanh toán'
+                       )
+                   )"
             ),
             'paidToday' => countSingleInt(
                 $conn,
-                "SELECT COUNT(*) AS total FROM hoadon WHERE trangThai = 'Đã thanh toán' AND DATE(ngayTao) = ?",
+                "SELECT COUNT(*) AS total
+                 FROM hoadon
+                 WHERE trangThai = 'Đã thanh toán'
+                   AND DATE(COALESCE(thoiGianThanhToan, ngayTao)) = ?",
                 's',
                 [$today]
             ),

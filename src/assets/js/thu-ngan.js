@@ -3,6 +3,7 @@
 
     const state = {
         tab: 'unpaid',
+        subStatus: '',
         items: [],
         hasAccess: false,
         searchTimer: null,
@@ -39,6 +40,29 @@
         }
     }
 
+    function formatMethodLabel(method, isUnpaidDatLich = false) {
+        if (method === 'VNPAY') return 'VNPAY';
+        if (method === 'TienMat') return isUnpaidDatLich ? 'Trực tiếp tại quầy' : 'Tiền mặt';
+        return 'Tại quầy';
+    }
+
+    function encounterStageBadge(stage, label) {
+        const text = escapeHtml(label || 'Đã đặt');
+        switch (stage) {
+            case 'completed':
+                return `<span class="stage-pill is-completed"><i class="fas fa-check" aria-hidden="true"></i>${text}</span>`;
+            case 'in_exam':
+            case 'checked_in':
+                return `<span class="stage-pill is-active-exam"><i class="fas fa-user-check" aria-hidden="true"></i>${text}</span>`;
+            case 'upcoming':
+                return `<span class="stage-pill is-upcoming"><i class="fas fa-calendar-alt" aria-hidden="true"></i>${text}</span>`;
+            case 'cancelled':
+                return `<span class="stage-pill is-cancelled"><i class="fas fa-ban" aria-hidden="true"></i>${text}</span>`;
+            default:
+                return `<span class="stage-pill is-neutral"><i class="fas fa-calendar" aria-hidden="true"></i>${text}</span>`;
+        }
+    }
+
     function setViewState(viewName, errorMessage = '') {
         const loading = document.getElementById('billingLoadingState');
         const err = document.getElementById('billingErrorState');
@@ -72,7 +96,10 @@
         });
 
         document.querySelectorAll('#billingSummaryBar .summary-chip[data-tab-target]').forEach((chip) => {
-            chip.classList.toggle('is-active', chip.getAttribute('data-tab-target') === state.tab);
+            const chipTab = chip.getAttribute('data-tab-target') || '';
+            const chipSub = chip.getAttribute('data-sub-status') || '';
+            const isMatch = (chipTab === state.tab) && (chipSub === state.subStatus);
+            chip.classList.toggle('is-active', isMatch);
         });
     }
 
@@ -96,8 +123,16 @@
             const title = document.getElementById('billingEmptyTitle');
             const desc = document.getElementById('billingEmptyDesc');
             if (state.tab === 'unpaid') {
-                if (title) title.textContent = 'Không có lượt khám còn công nợ';
-                if (desc) desc.textContent = 'Tất cả lượt khám phù hợp bộ lọc đều đã hoàn tất thanh toán.';
+                if (state.subStatus === 'unpaid_only') {
+                    if (title) title.textContent = 'Không có lượt khám chờ thu';
+                    if (desc) desc.textContent = 'Không có lượt khám nào đang ở trạng thái chưa thanh toán theo bộ lọc hiện tại.';
+                } else if (state.subStatus === 'partial') {
+                    if (title) title.textContent = 'Không có lượt khám thanh toán một phần';
+                    if (desc) desc.textContent = 'Không có lượt khám nào đã thu trước một phần và còn công nợ phát sinh.';
+                } else {
+                    if (title) title.textContent = 'Không có lượt khám còn công nợ';
+                    if (desc) desc.textContent = 'Tất cả lượt khám phù hợp bộ lọc đều đã hoàn tất thanh toán.';
+                }
             } else if (state.tab === 'paid') {
                 if (title) title.textContent = 'Chưa có lượt khám đã thu đủ';
                 if (desc) desc.textContent = 'Không tìm thấy lượt khám đã thanh toán đủ theo bộ lọc hiện tại.';
@@ -113,12 +148,16 @@
             const g = item.groups || {};
             const t = item.totals || {};
             const hasUnpaid = Number(t.conPhaiThu || 0) > 0;
+            const consultTag = item.consultPaid
+                ? `<span class="consult-pay-tag text-success">• Đã thu ${escapeHtml(formatMethodLabel(item.consultPaymentMethod, false))}</span>`
+                : `<span class="consult-pay-tag text-warning-emphasis">• Chưa thu</span>`;
 
             return `
                 <tr>
                     <td>
                         <div class="encounter-badge">#LK-${item.maLichKham}</div>
                         <div class="small text-secondary mt-1 tabular-nums">${escapeHtml(formatDate(item.ngayKham))} ${item.gioHen ? `• ${escapeHtml(item.gioHen)}` : ''}</div>
+                        <div class="mt-1">${encounterStageBadge(item.encounterStage, item.encounterStageLabel)}</div>
                     </td>
                     <td>
                         <div class="fw-semibold text-dark">${escapeHtml(item.tenBenhNhan)}</div>
@@ -127,7 +166,7 @@
                     </td>
                     <td>
                         <div class="d-flex flex-wrap gap-1">
-                            <span class="group-mini-chip">Khám: <strong>${formatMoney(g.kham?.total)}</strong></span>
+                            <span class="group-mini-chip">Khám: <strong>${formatMoney(g.kham?.total)}</strong>${consultTag}</span>
                             <span class="group-mini-chip">CLS: <strong>${formatMoney(g.cls?.total)}</strong></span>
                             <span class="group-mini-chip">Thuốc: <strong>${formatMoney(g.thuoc?.total)}</strong></span>
                         </div>
@@ -162,6 +201,7 @@
         const search = document.getElementById('billingSearchInput')?.value.trim() || '';
         const date = document.getElementById('billingDateInput')?.value.trim() || '';
         const qs = new URLSearchParams({ tab: state.tab });
+        if (state.subStatus && state.tab === 'unpaid') qs.set('subStatus', state.subStatus);
         if (search) qs.set('search', search);
         if (date) qs.set('date', date);
 
@@ -217,6 +257,7 @@
                 </div>
                 <div class="col-md-4">
                     <div><span class="text-secondary">Trạng thái:</span> ${billingStatusBadge(detail.billingStatus)}</div>
+                    <div class="mt-1"><span class="text-secondary">Tiến độ:</span> ${encounterStageBadge(detail.encounterStage, detail.encounterStageLabel)}</div>
                     <div class="mt-1"><span class="text-secondary">Chẩn đoán:</span> ${escapeHtml(detail.chanDoan || '—')}</div>
                 </div>
             </div>
@@ -272,7 +313,7 @@
             let payStatusHtml = '<span class="badge bg-warning text-dark">Chưa thanh toán</span>';
             if (it.isPaid && p) {
                 const txnText = p.vnp_TransactionNo ? ` • GD: ${escapeHtml(p.vnp_TransactionNo)}` : '';
-                payStatusHtml = `<span class="badge bg-success">Đã thu (${escapeHtml(p.phuongThuc)} • HĐ #${p.maHoaDon}${txnText})</span>`;
+                payStatusHtml = `<span class="badge bg-success">Đã thu (${escapeHtml(formatMethodLabel(p.phuongThuc, false))} • HĐ #${p.maHoaDon}${txnText})</span>`;
             }
 
             return `
@@ -323,13 +364,18 @@
         const recSection = document.getElementById('billingReceiptsSection');
         if (invoices.length > 0) {
             recSection.classList.remove('d-none');
-            document.getElementById('billingReceiptsList').innerHTML = invoices.map((inv) => `
+            document.getElementById('billingReceiptsList').innerHTML = invoices.map((inv) => {
+                const isUnpaidDatLich = inv.trangThai !== 'Đã thanh toán' && inv.loaiHoaDon === 'DatLich';
+                const invTypeLabel = inv.loaiHoaDon === 'TongHop' ? 'Tổng hợp' : 'Đặt lịch';
+                const methodText = formatMethodLabel(inv.phuongThuc, isUnpaidDatLich);
+                return `
                 <div class="receipt-card">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="fw-semibold tabular-nums">
                             <span class="badge bg-primary me-1">HĐ #${inv.maHoaDon}</span>
+                            <span class="badge bg-light text-dark border me-1">${invTypeLabel}</span>
                             <span class="badge ${inv.trangThai === 'Đã thanh toán' ? 'bg-success' : 'bg-warning text-dark'} me-1">${escapeHtml(inv.trangThai)}</span>
-                            <span class="badge bg-light text-dark border">${escapeHtml(inv.phuongThuc)}</span>
+                            <span class="badge bg-light text-dark border">${escapeHtml(methodText)}</span>
                             ${inv.vnp_TransactionNo ? `<span class="badge bg-info text-dark ms-1">VNPAY: ${escapeHtml(inv.vnp_TransactionNo)}</span>` : ''}
                         </div>
                         <div class="small text-secondary tabular-nums">
@@ -340,7 +386,8 @@
                     </div>
                     ${inv.ghiChu ? `<div class="small text-secondary mt-1">Ghi chú: ${escapeHtml(inv.ghiChu)}</div>` : ''}
                 </div>
-            `).join('');
+            `;
+            }).join('');
         } else {
             recSection.classList.add('d-none');
         }
@@ -537,7 +584,7 @@
                                 <td class="text-center tabular-nums">${it.soLuong}</td>
                                 <td class="text-end tabular-nums">${formatMoney(it.donGia)}</td>
                                 <td class="text-end fw-semibold tabular-nums">${formatMoney(it.thanhTien)}</td>
-                                <td>${it.isPaid ? `Đã thu (HĐ #${it.paymentInfo?.maHoaDon || ''} • ${escapeHtml(it.paymentInfo?.phuongThuc || '')})` : 'Chưa thu'}</td>
+                                <td>${it.isPaid ? `Đã thu (HĐ #${it.paymentInfo?.maHoaDon || ''} • ${escapeHtml(formatMethodLabel(it.paymentInfo?.phuongThuc || '', false))})` : 'Chưa thu'}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -568,23 +615,33 @@
     function bindEvents() {
         document.getElementById('tabUnpaidBillingBtn')?.addEventListener('click', () => {
             state.tab = 'unpaid';
+            state.subStatus = '';
             syncTabUI();
             loadQueue();
         });
         document.getElementById('tabPaidBillingBtn')?.addEventListener('click', () => {
             state.tab = 'paid';
+            state.subStatus = '';
             syncTabUI();
             loadQueue();
         });
         document.getElementById('tabAllBillingBtn')?.addEventListener('click', () => {
             state.tab = 'all';
+            state.subStatus = '';
             syncTabUI();
             loadQueue();
         });
 
         document.querySelectorAll('#billingSummaryBar .summary-chip[data-tab-target]').forEach((chip) => {
             const handler = () => {
-                state.tab = chip.getAttribute('data-tab-target') || 'unpaid';
+                const targetTab = chip.getAttribute('data-tab-target') || 'unpaid';
+                const targetSub = chip.getAttribute('data-sub-status') || '';
+                if (targetTab === 'unpaid' && targetSub && state.tab === 'unpaid' && state.subStatus === targetSub) {
+                    state.subStatus = '';
+                } else {
+                    state.tab = targetTab;
+                    state.subStatus = targetTab === 'unpaid' ? targetSub : '';
+                }
                 syncTabUI();
                 loadQueue();
             };

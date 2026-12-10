@@ -502,6 +502,128 @@
             color: var(--primary-blue);
         }
 
+        /* Payment Method Options (DESIGN.md flat tokens) */
+        .payment-method-section {
+            margin-bottom: 24px;
+        }
+
+        .payment-method-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .payment-option-card {
+            background: #FFFFFF;
+            border: 2px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 18px 20px;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            position: relative;
+        }
+
+        .payment-option-card:hover {
+            border-color: var(--primary-blue);
+            background: #F8FBFF;
+        }
+
+        .payment-option-card.selected {
+            border-color: var(--primary-blue);
+            background: #F4F9FF;
+            box-shadow: 0 4px 14px rgba(74, 144, 226, 0.14);
+        }
+
+        .payment-option-card:focus-visible {
+            outline: 2px solid #357ABD;
+            outline-offset: 2px;
+        }
+
+        .payment-option-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .payment-option-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .payment-option-radio {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #94A3B8;
+            background: #FFFFFF;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .payment-option-card.selected .payment-option-radio {
+            border-color: var(--primary-blue);
+            background: var(--primary-blue);
+        }
+
+        .payment-option-card.selected .payment-option-radio::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #FFFFFF;
+        }
+
+        .payment-option-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .payment-option-title i {
+            color: var(--primary-blue);
+        }
+
+        .payment-option-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .payment-option-badge.is-direct {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .payment-option-badge.is-vnpay {
+            background: #CFE2FF;
+            color: #084298;
+        }
+
+        .payment-option-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            padding-left: 30px;
+            margin: 0;
+        }
+
         @media (max-width: 768px) {
             :root {
                 --step-circle-size: 36px;
@@ -710,6 +832,19 @@
             .empty-state {
                 padding: 28px 16px;
             }
+
+            .payment-method-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .payment-option-card {
+                padding: 14px 16px;
+            }
+
+            .payment-option-desc {
+                padding-left: 0;
+            }
         }
     </style>
 </head>
@@ -856,6 +991,37 @@
                 <div class="section" id="step6">
                     <h2 class="section-title">Xác Nhận Thông Tin</h2>
                     <div class="summary-card" id="summaryCard"></div>
+                    <div class="payment-method-section">
+                        <label class="form-label d-block mb-2">Chọn Phương Thức Thanh Toán</label>
+                        <div class="payment-method-grid" id="paymentMethodGroup" role="radiogroup" aria-label="Chọn phương thức thanh toán">
+                            <div class="payment-option-card selected" data-method="direct" role="radio" aria-checked="true" tabindex="0">
+                                <div class="payment-option-header">
+                                    <div class="payment-option-title-wrap">
+                                        <span class="payment-option-radio" aria-hidden="true"></span>
+                                        <span class="payment-option-title">
+                                            <i class="fas fa-hospital-user" aria-hidden="true"></i>
+                                            Thanh toán trực tiếp tại phòng khám
+                                        </span>
+                                    </div>
+                                    <span class="payment-option-badge is-direct">Xác nhận ngay</span>
+                                </div>
+                                <p class="payment-option-desc">Giữ lịch ngay lập tức. Thanh toán phí khám cùng các chi phí phát sinh (cận lâm sàng, thuốc) tại quầy thu ngân khi đến khám.</p>
+                            </div>
+                            <div class="payment-option-card" data-method="vnpay" role="radio" aria-checked="false" tabindex="0">
+                                <div class="payment-option-header">
+                                    <div class="payment-option-title-wrap">
+                                        <span class="payment-option-radio" aria-hidden="true"></span>
+                                        <span class="payment-option-title">
+                                            <i class="fas fa-qrcode" aria-hidden="true"></i>
+                                            Thanh toán online qua VNPAY
+                                        </span>
+                                    </div>
+                                    <span class="payment-option-badge is-vnpay">Thanh toán trước</span>
+                                </div>
+                                <p class="payment-option-desc">Thanh toán trước phí gói khám qua cổng VNPAY Sandbox. Hệ thống giữ suất trong 15 phút để hoàn tất giao dịch.</p>
+                            </div>
+                        </div>
+                    </div>
                     <div class="mb-4">
                         <label class="form-label">Ghi chú (không bắt buộc)</label>
                         <textarea class="form-control" rows="4" id="notes" placeholder="Nhập ghi chú hoặc yêu cầu đặc biệt..."></textarea>
@@ -865,7 +1031,7 @@
                             <i class="fas fa-arrow-left"></i> Quay Lại
                         </button>
                         <button class="btn-custom btn-submit" id="btnSubmitBooking" onclick="submitBooking()">
-                            <i class="fas fa-check-circle"></i> Đặt Lịch & Thanh Toán
+                            <i class="fas fa-calendar-check"></i> Xác Nhận Đặt Lịch
                         </button>
                     </div>
                 </div>
@@ -889,7 +1055,8 @@
             doctorId: null,
             shiftId: null,
             slotId: null,
-            patientId: null
+            patientId: null,
+            paymentMethod: 'direct'
         };
 
         let currentStep = 1;
@@ -902,6 +1069,7 @@
             checkAuth(); // Giữ hàm này để lấy patientId cho luồng đặt lịch
             loadPackages();
             setupDateInput();
+            setupPaymentMethodSelector();
             updateStepProgress(currentStep);
             
             // Check URL params cho package
@@ -1388,9 +1556,56 @@
                         <div class="summary-label">Giờ Khám:</div>
                         <div class="summary-value">${slot.gioBatDau.substring(0, 5)} - ${slot.gioKetThuc.substring(0, 5)}</div>
                     </div>
+                    <div class="summary-item">
+                        <div class="summary-label">Phương thức thanh toán:</div>
+                        <div class="summary-value" id="summaryPaymentMethodValue">Thanh toán trực tiếp tại phòng khám</div>
+                    </div>
                 `;
+                updatePaymentMethodUI();
             } catch (error) {
                 console.error('Error rendering summary:', error);
+            }
+        }
+
+        function setupPaymentMethodSelector() {
+            document.querySelectorAll('#paymentMethodGroup .payment-option-card').forEach(card => {
+                const method = card.dataset.method || 'direct';
+                card.addEventListener('click', () => selectPaymentMethod(method));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectPaymentMethod(method);
+                    }
+                });
+            });
+            updatePaymentMethodUI();
+        }
+
+        function selectPaymentMethod(method) {
+            bookingState.paymentMethod = method === 'vnpay' ? 'vnpay' : 'direct';
+            updatePaymentMethodUI();
+        }
+
+        function updatePaymentMethodUI() {
+            const isVnpay = bookingState.paymentMethod === 'vnpay';
+            document.querySelectorAll('#paymentMethodGroup .payment-option-card').forEach(card => {
+                const selected = (card.dataset.method === 'vnpay') === isVnpay;
+                card.classList.toggle('selected', selected);
+                card.setAttribute('aria-checked', selected ? 'true' : 'false');
+            });
+
+            const summaryVal = document.getElementById('summaryPaymentMethodValue');
+            if (summaryVal) {
+                summaryVal.textContent = isVnpay
+                    ? 'Thanh toán online qua VNPAY'
+                    : 'Thanh toán trực tiếp tại phòng khám';
+            }
+
+            const submitButton = document.getElementById('btnSubmitBooking');
+            if (submitButton && !submitButton.disabled) {
+                submitButton.innerHTML = isVnpay
+                    ? '<i class="fas fa-credit-card"></i> Đặt Lịch & Thanh Toán VNPAY'
+                    : '<i class="fas fa-calendar-check"></i> Xác Nhận Đặt Lịch';
             }
         }
 
@@ -1399,6 +1614,7 @@
             const submitButton = document.getElementById('btnSubmitBooking');
             if (!submitButton) return;
             let shouldResetButton = true;
+            const isVnpay = bookingState.paymentMethod === 'vnpay';
 
             submitButton.disabled = true;
             submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
@@ -1414,42 +1630,65 @@
             };
             
             try {
-                const response = await fetch(`${API_BASE_PATIENT}/create-appointment-vnpay.php`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(bookingData),
-                    credentials: 'include'
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    const paymentUrl = data.data?.paymentUrl;
-                    const expiresAt = data.data?.paymentExpiresAt;
-                    const amount = data.data?.soTien;
-                    showAlert(
-                        'success',
-                        `Đã giữ chỗ thành công${amount ? `, số tiền ${Number(amount).toLocaleString('vi-VN')}đ` : ''}. Đang chuyển sang VNPay...`
-                    );
-                    if (paymentUrl) {
-                        if (expiresAt) {
-                            sessionStorage.setItem('vnpay_payment_expires_at', expiresAt);
-                        }
+                if (!isVnpay) {
+                    const response = await fetch(`${API_BASE_PATIENT}/create-appointment.php`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bookingData),
+                        credentials: 'include'
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        const amount = data.data?.soTien ?? data.soTien;
+                        showAlert(
+                            'success',
+                            `Đặt lịch thành công${amount ? ` (${Number(amount).toLocaleString('vi-VN')}đ)` : ''}! Vui lòng thanh toán tại phòng khám khi đến khám.`
+                        );
                         shouldResetButton = false;
                         setTimeout(() => {
-                            window.location.href = paymentUrl;
-                        }, 700);
+                            window.location.href = 'lich-kham-ca-nhan.html';
+                        }, 900);
                         return;
                     }
 
-                showAlert('error', 'Không nhận được URL thanh toán từ hệ thống.');
-                    submitButton.disabled = false;
-                    submitButton.innerHTML = '<i class="fas fa-check-circle"></i> Đặt Lịch & Thanh Toán';
-                    setTimeout(() => {
-                        window.location.href = 'lich-kham-ca-nhan.html';
-                    }, 500);
+                    showAlert('error', 'Đặt lịch thất bại: ' + (data.message || 'Vui lòng thử lại'));
                 } else {
-                    showAlert('error', 'Đặt lịch thất bại: ' + data.message);
+                    const response = await fetch(`${API_BASE_PATIENT}/create-appointment-vnpay.php`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bookingData),
+                        credentials: 'include'
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const paymentUrl = data.data?.paymentUrl;
+                        const expiresAt = data.data?.paymentExpiresAt;
+                        const amount = data.data?.soTien;
+                        showAlert(
+                            'success',
+                            `Đã giữ chỗ thành công${amount ? `, số tiền ${Number(amount).toLocaleString('vi-VN')}đ` : ''}. Đang chuyển sang VNPay...`
+                        );
+                        if (paymentUrl) {
+                            if (expiresAt) {
+                                sessionStorage.setItem('vnpay_payment_expires_at', expiresAt);
+                            }
+                            shouldResetButton = false;
+                            setTimeout(() => {
+                                window.location.href = paymentUrl;
+                            }, 700);
+                            return;
+                        }
+
+                        showAlert('error', 'Không nhận được URL thanh toán từ hệ thống.');
+                        setTimeout(() => {
+                            window.location.href = 'lich-kham-ca-nhan.html';
+                        }, 500);
+                    } else {
+                        showAlert('error', 'Đặt lịch thất bại: ' + data.message);
+                    }
                 }
             } catch (error) {
                 console.error('Error submitting booking:', error);
@@ -1457,7 +1696,7 @@
             } finally {
                 if (shouldResetButton) {
                     submitButton.disabled = false;
-                    submitButton.innerHTML = '<i class="fas fa-check-circle"></i> Đặt Lịch & Thanh Toán';
+                    updatePaymentMethodUI();
                 }
             }
         }

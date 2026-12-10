@@ -55,7 +55,28 @@ try {
                TIME_FORMAT(sk.gioBatDau, '%H:%i') AS gioBatDau,
                TIME_FORMAT(sk.gioKetThuc, '%H:%i') AS gioKetThuc,
                lk.trangThai,
-               hd.maHangDoi, hd.soThuTu, hd.trangThai AS trangThaiHangDoi
+               hd.maHangDoi, hd.soThuTu, hd.trangThai AS trangThaiHangDoi,
+               EXISTS (
+                   SELECT 1
+                   FROM hoadon h
+                   WHERE h.maLichKham = lk.maLichKham
+                     AND h.trangThai = 'Đã thanh toán'
+                     AND (
+                         NOT EXISTS (SELECT 1 FROM hoadon_chitiet ct WHERE ct.maHoaDon = h.maHoaDon)
+                         OR EXISTS (
+                             SELECT 1
+                             FROM hoadon_chitiet ct2
+                             WHERE ct2.maHoaDon = h.maHoaDon
+                               AND ct2.itemKey = CONCAT('kham:', lk.maLichKham)
+                               AND ct2.trangThai = 'Đã thanh toán'
+                         )
+                     )
+               ) AS daThanhToanPhiKham,
+               COALESCE(
+                   (SELECT h.phuongThuc FROM hoadon h WHERE h.maLichKham = lk.maLichKham AND h.trangThai = 'Đã thanh toán' ORDER BY h.maHoaDon ASC LIMIT 1),
+                   (SELECT h2.phuongThuc FROM hoadon h2 WHERE h2.maLichKham = lk.maLichKham ORDER BY h2.maHoaDon ASC LIMIT 1),
+                   'TienMat'
+               ) AS phuongThucPhiKham
         FROM lichkham lk
         JOIN bacsi bs ON lk.maBacSi = bs.maBacSi
         JOIN calamviec c ON lk.maCa = c.maCa
@@ -91,7 +112,9 @@ try {
                     'gioKetThuc' => $a['gioKetThuc'],
                     'daCheckIn' => $a['maHangDoi'] !== null,
                     'soThuTu' => $a['soThuTu'] !== null ? (int)$a['soThuTu'] : null,
-                    'trangThaiHangDoi' => $a['trangThaiHangDoi']
+                    'trangThaiHangDoi' => $a['trangThaiHangDoi'],
+                    'daThanhToanPhiKham' => (bool)$a['daThanhToanPhiKham'],
+                    'phuongThucPhiKham' => (string)($a['phuongThucPhiKham'] ?: 'TienMat')
                 ];
             }, $appointments)
         ];

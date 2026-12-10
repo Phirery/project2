@@ -19,7 +19,28 @@ try {
                nd.soDienThoai, lk.maBacSi, bs.tenBacSi,
                TIME_FORMAT(sk.gioBatDau, '%H:%i') AS gioBatDau,
                TIME_FORMAT(sk.gioKetThuc, '%H:%i') AS gioKetThuc,
-               lk.nguon
+               lk.nguon,
+               EXISTS (
+                   SELECT 1
+                   FROM hoadon h
+                   WHERE h.maLichKham = lk.maLichKham
+                     AND h.trangThai = 'Đã thanh toán'
+                     AND (
+                         NOT EXISTS (SELECT 1 FROM hoadon_chitiet c WHERE c.maHoaDon = h.maHoaDon)
+                         OR EXISTS (
+                             SELECT 1
+                             FROM hoadon_chitiet c2
+                             WHERE c2.maHoaDon = h.maHoaDon
+                               AND c2.itemKey = CONCAT('kham:', lk.maLichKham)
+                               AND c2.trangThai = 'Đã thanh toán'
+                         )
+                     )
+               ) AS daThanhToanPhiKham,
+               COALESCE(
+                   (SELECT h.phuongThuc FROM hoadon h WHERE h.maLichKham = lk.maLichKham AND h.trangThai = 'Đã thanh toán' ORDER BY h.maHoaDon ASC LIMIT 1),
+                   (SELECT h2.phuongThuc FROM hoadon h2 WHERE h2.maLichKham = lk.maLichKham ORDER BY h2.maHoaDon ASC LIMIT 1),
+                   'TienMat'
+               ) AS phuongThucPhiKham
         FROM lichkham lk
         JOIN benhnhan bn ON lk.maBenhNhan = bn.maBenhNhan
         JOIN nguoidung nd ON bn.nguoiDungId = nd.id
@@ -46,7 +67,9 @@ try {
             'tenBacSi' => $r['tenBacSi'],
             'gioBatDau' => $r['gioBatDau'],
             'gioKetThuc' => $r['gioKetThuc'],
-            'nguon' => $r['nguon']
+            'nguon' => $r['nguon'],
+            'daThanhToanPhiKham' => (bool)$r['daThanhToanPhiKham'],
+            'phuongThucPhiKham' => (string)($r['phuongThucPhiKham'] ?: 'TienMat')
         ];
     }, $rows);
 

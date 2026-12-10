@@ -9,14 +9,47 @@ require_once '../../includes/schedule-management.php';
 require_role('benhnhan');
 
 $data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    $data = [];
+}
 
-$maBenhNhan = $data['maBenhNhan'] ?? '';
+$requestedPatientId = trim((string)($data['maBenhNhan'] ?? ''));
 $maBacSi = $data['maBacSi'] ?? '';
 $ngayKham = $data['ngayKham'] ?? '';
 $maCa = isset($data['maCa']) ? (int)$data['maCa'] : 0;
 $maSuat = isset($data['maSuat']) ? (int)$data['maSuat'] : 0;
 $maGoi = isset($data['maGoi']) && $data['maGoi'] !== '' ? (int)$data['maGoi'] : null;
 $ghiChu = trim($data['ghiChu'] ?? '');
+
+$patientAuthStmt = $conn->prepare("SELECT maBenhNhan FROM benhnhan WHERE nguoiDungId = ? LIMIT 1");
+if (!$patientAuthStmt) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không thể xác thực thông tin bệnh nhân'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+$sessionUserId = (int)$_SESSION['id'];
+$patientAuthStmt->bind_param('i', $sessionUserId);
+$patientAuthStmt->execute();
+$authPatientRow = $patientAuthStmt->get_result()->fetch_assoc();
+$patientAuthStmt->close();
+
+$maBenhNhan = trim((string)($authPatientRow['maBenhNhan'] ?? ''));
+if ($maBenhNhan === '') {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không tìm thấy thông tin bệnh nhân'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if ($requestedPatientId !== '' && $requestedPatientId !== $maBenhNhan) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không có quyền đặt lịch cho bệnh nhân khác'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if (empty($maBenhNhan) || empty($maBacSi) || empty($ngayKham) || $maCa <= 0 || $maSuat <= 0) {
     echo json_encode([
@@ -129,24 +162,31 @@ try {
     $stmt->close();
 
     // 5. Tạo hóa đơn mặc định (nếu lịch khám có gói và chưa có hóa đơn)
+    $maHoaDon = null;
+    $amount = 0.0;
     if ($packageRow) {
-        $checkInvoiceStmt = $conn->prepare("SELECT maHoaDon FROM hoadon WHERE maLichKham = ? LIMIT 1");
+        $checkInvoiceStmt = $conn->prepare("SELECT maHoaDon, soTien FROM hoadon WHERE maLichKham = ? LIMIT 1");
         $checkInvoiceStmt->bind_param("i", $maLichKham);
         $checkInvoiceStmt->execute();
-        $invoiceExists = $checkInvoiceStmt->get_result()->num_rows > 0;
+        $existingInvoice = $checkInvoiceStmt->get_result()->fetch_assoc();
         $checkInvoiceStmt->close();
 
-        if (!$invoiceExists) {
+        if (!$existingInvoice) {
             $amount = (float)$packageRow['gia'];
+            $invoiceNote = 'Thanh toán trực tiếp tại phòng khám';
             $invoiceStmt = $conn->prepare("
-                INSERT INTO hoadon (maLichKham, soTien, trangThai)
-                VALUES (?, ?, 'Chưa thanh toán')
+                INSERT INTO hoadon (maLichKham, loaiHoaDon, soTien, trangThai, phuongThuc, ghiChu)
+                VALUES (?, 'DatLich', ?, 'Chưa thanh toán', 'TienMat', ?)
             ");
-            $invoiceStmt->bind_param("id", $maLichKham, $amount);
+            $invoiceStmt->bind_param("ids", $maLichKham, $amount, $invoiceNote);
             if (!$invoiceStmt->execute()) {
                 throw new Exception('Không thể tạo hóa đơn: ' . $invoiceStmt->error);
             }
+            $maHoaDon = (int)$conn->insert_id;
             $invoiceStmt->close();
+        } else {
+            $maHoaDon = (int)$existingInvoice['maHoaDon'];
+            $amount = (float)$existingInvoice['soTien'];
         }
     }
 
@@ -164,8 +204,17 @@ try {
 
     echo json_encode([
         'success' => true,
-        'message' => 'Đặt lịch thành công!',
-        'maLichKham' => $maLichKham
+        'message' => 'Đặt lịch thành công! Vui lòng thanh toán trực tiếp tại phòng khám khi đến khám.',
+        'maLichKham' => $maLichKham,
+        'maHoaDon' => $maHoaDon,
+        'soTien' => $amount,
+        'phuongThuc' => 'TienMat',
+        'data' => [
+            'maLichKham' => $maLichKham,
+            'maHoaDon' => $maHoaDon,
+            'soTien' => $amount,
+            'phuongThuc' => 'TienMat',
+        ]
     ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     $conn->rollback();

@@ -14,6 +14,14 @@ if (!in_array($tab, ['unpaid', 'paid', 'all'], true)) {
     $tab = 'unpaid';
 }
 
+$subStatus = trim((string)($_GET['subStatus'] ?? ''));
+if (!in_array($subStatus, ['', 'unpaid_only', 'partial'], true)) {
+    $subStatus = '';
+}
+if ($tab !== 'unpaid') {
+    $subStatus = '';
+}
+
 $dateParam = trim((string)($_GET['date'] ?? ''));
 if ($dateParam !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateParam)) {
     api_error('Định dạng ngày không hợp lệ (YYYY-MM-DD).', 400);
@@ -22,7 +30,7 @@ if ($dateParam !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateParam)) {
 $search = trim((string)($_GET['search'] ?? ''));
 
 try {
-    $where = " WHERE (lk.trangThai <> 'Hủy' OR EXISTS (SELECT 1 FROM hoadon h2 WHERE h2.maLichKham = lk.maLichKham AND h2.trangThai = 'Đã thanh toán')) ";
+    $where = " WHERE (lk.trangThai NOT IN ('Hủy', 'Chờ') OR EXISTS (SELECT 1 FROM hoadon h2 WHERE h2.maLichKham = lk.maLichKham AND h2.trangThai = 'Đã thanh toán')) ";
     $types = '';
     $params = [];
 
@@ -104,8 +112,16 @@ try {
         }
         $tongConPhaiThu += (float)$s['totals']['conPhaiThu'];
 
-        if ($tab === 'unpaid' && $s['totals']['conPhaiThu'] <= 0) {
-            continue;
+        if ($tab === 'unpaid') {
+            if ($s['totals']['conPhaiThu'] <= 0) {
+                continue;
+            }
+            if ($subStatus === 'unpaid_only' && $status !== 'Chưa thanh toán') {
+                continue;
+            }
+            if ($subStatus === 'partial' && $status !== 'Thanh toán một phần') {
+                continue;
+            }
         }
         if ($tab === 'paid' && $status !== 'Đã thanh toán đủ') {
             continue;
@@ -115,6 +131,7 @@ try {
 
     api_success([
         'tab' => $tab,
+        'subStatus' => $subStatus,
         'date' => $dateParam,
         'stats' => [
             'choThu' => $choThuCount,

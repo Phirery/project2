@@ -301,7 +301,21 @@ function getAppointmentMailContext(mysqli $conn, int $maLichKham): ?array {
             TIME_FORMAT(sk.gioBatDau, '%H:%i') AS gioBatDau,
             TIME_FORMAT(sk.gioKetThuc, '%H:%i') AS gioKetThuc,
             gk.tenGoi,
-            gk.gia
+            gk.gia,
+            (
+                SELECT h.trangThai
+                FROM hoadon h
+                WHERE h.maLichKham = lk.maLichKham
+                ORDER BY (h.loaiHoaDon = 'DatLich') DESC, h.maHoaDon ASC
+                LIMIT 1
+            ) AS hoaDonTrangThai,
+            (
+                SELECT h.phuongThuc
+                FROM hoadon h
+                WHERE h.maLichKham = lk.maLichKham
+                ORDER BY (h.loaiHoaDon = 'DatLich') DESC, h.maHoaDon ASC
+                LIMIT 1
+            ) AS hoaDonPhuongThuc
         FROM lichkham lk
         LEFT JOIN benhnhan bn ON lk.maBenhNhan = bn.maBenhNhan
         LEFT JOIN nguoidung nd_bn ON bn.nguoiDungId = nd_bn.id
@@ -346,6 +360,11 @@ function sendAppointmentBookedEmails(mysqli $conn, int $maLichKham): array {
     $timeLabel = appointmentTimeRange($ctx);
     $package = $ctx['tenGoi'] ?? 'Gói khám';
     $price = isset($ctx['gia']) ? formatVNCurrency($ctx['gia']) : 'N/A';
+    if (($ctx['hoaDonTrangThai'] ?? '') === 'Đã thanh toán') {
+        $paymentMethodLabel = ($ctx['hoaDonPhuongThuc'] ?? '') === 'VNPAY' ? 'Đã thanh toán (VNPAY)' : 'Đã thanh toán (Tiền mặt)';
+    } else {
+        $paymentMethodLabel = 'Thanh toán trực tiếp tại phòng khám (Chưa thanh toán)';
+    }
 
     if (!empty($ctx['emailBenhNhan'])) {
         $subject = 'Xác nhận đặt lịch khám #' . $ctx['maLichKham'];
@@ -362,6 +381,7 @@ function sendAppointmentBookedEmails(mysqli $conn, int $maLichKham): array {
                 <li>Khung giờ: <strong>{$timeLabel}</strong></li>
                 <li>Gói khám: <strong>" . htmlspecialchars((string)$package, ENT_QUOTES, 'UTF-8') . "</strong></li>
                 <li>Chi phí dự kiến: <strong>{$price}</strong></li>
+                <li>Hình thức thanh toán: <strong>" . htmlspecialchars($paymentMethodLabel, ENT_QUOTES, 'UTF-8') . "</strong></li>
             </ul>
             <p>Nếu cần thay đổi, vui lòng quản lý lịch khám trong tài khoản cá nhân.</p>
             "
@@ -750,6 +770,9 @@ function sendPaymentStatusEmail(mysqli $conn, int $maHoaDon, string $status, str
 
     $title = $isSuccess ? 'Thanh toán thành công' : 'Thanh toán chưa thành công';
 
+    $rawMethod = (string)($ctx['phuongThuc'] ?? '');
+    $methodText = $rawMethod === 'TienMat' ? 'Tiền mặt' : ($rawMethod === 'VNPAY' ? 'VNPAY' : 'N/A');
+
     $reasonBlock = '';
     if (!$isSuccess && trim($reason) !== '') {
         $reasonBlock = '<p><strong>Lý do:</strong> ' . htmlspecialchars(trim($reason), ENT_QUOTES, 'UTF-8') . '</p>';
@@ -764,7 +787,7 @@ function sendPaymentStatusEmail(mysqli $conn, int $maHoaDon, string $status, str
             <li>Mã hóa đơn: <strong>#{$maHoaDon}</strong></li>
             <li>Mã lịch khám: <strong>#" . (int)($ctx['maLichKham'] ?? 0) . "</strong></li>
             <li>Số tiền: <strong>" . formatVNCurrency((float)($ctx['soTien'] ?? 0)) . "</strong></li>
-            <li>Phương thức: <strong>" . htmlspecialchars((string)($ctx['phuongThuc'] ?? 'N/A'), ENT_QUOTES, 'UTF-8') . "</strong></li>
+            <li>Phương thức: <strong>" . htmlspecialchars($methodText, ENT_QUOTES, 'UTF-8') . "</strong></li>
             <li>Trạng thái: <strong>" . htmlspecialchars((string)$status, ENT_QUOTES, 'UTF-8') . "</strong></li>
         </ul>
         {$reasonBlock}

@@ -1644,12 +1644,17 @@
                 </div>
                 ${invs.length ? `
                     <div class="small">
-                        ${invs.map(inv => `
+                        ${invs.map(inv => {
+                            const methodLabel = inv.phuongThuc === 'VNPAY'
+                                ? 'VNPAY'
+                                : (inv.phuongThuc === 'TienMat' ? 'Tiền mặt' : 'Tại quầy');
+                            return `
                             <div class="d-flex justify-content-between border-top py-1">
-                                <span>HĐ #${escapeHtml(inv.maHoaDon)} (${escapeHtml(inv.phuongThuc)}) — ${escapeHtml(inv.trangThai)}</span>
+                                <span>HĐ #${escapeHtml(inv.maHoaDon)} (${escapeHtml(methodLabel)}) — ${escapeHtml(inv.trangThai)}</span>
                                 <strong>${formatCurrency(inv.soTien)}</strong>
                             </div>
-                        `).join('')}
+                        `;
+                        }).join('')}
                     </div>
                 ` : ''}
             `;

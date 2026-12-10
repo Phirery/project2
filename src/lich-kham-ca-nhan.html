@@ -246,6 +246,10 @@
         .status-badge.confirmed { background: #d4edda; color: #155724; }
         .status-badge.completed { background: #d1ecf1; color: #0c5460; }
         .status-badge.cancelled { background: #f8d7da; color: #721c24; }
+        .payment-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+        .payment-badge.is-paid { background: #D1FAE5; color: #065F46; }
+        .payment-badge.is-counter { background: #FFF3CD; color: #856404; }
+        .payment-badge.is-unpaid { background: #F1F5F9; color: #64748B; }
 
         /* Action Buttons */
         .btn-action { padding: 6px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; transition: all 0.3s; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -428,6 +432,7 @@
                                     <th>Bác sĩ</th>
                                     <th>Chuyên khoa</th>
                                     <th>Gói khám</th>
+                                    <th>Thanh toán</th>
                                     <th>Trạng thái</th>
                                     <th>Thao tác</th>
                                 </tr>
@@ -487,6 +492,7 @@
                                     <th>Bác sĩ</th>
                                     <th>Chuyên khoa</th>
                                     <th>Gói khám</th>
+                                    <th>Thanh toán</th>
                                     <th>Trạng thái</th>
                                     <th>Ghi chú bệnh nhân</th>
                                     <th>Lý do hủy</th>
@@ -690,8 +696,41 @@
             pageLoaderFallbackTimer = setTimeout(() => {
                 safeHidePageLoader();
             }, 4000);
+            handlePaymentReturnState();
             checkStrictAuth();
         });
+
+        function handlePaymentReturnState() {
+            const params = new URLSearchParams(window.location.search);
+            if (!params.has('payment')) {
+                return;
+            }
+
+            const status = params.get('status') || '';
+            const message = params.get('message') || '';
+            const maLichKham = params.get('maLichKham') || '';
+            const maHoaDon = params.get('maHoaDon') || '';
+            const transactionNo = params.get('vnp_TransactionNo') || '';
+
+            if (status === 'success') {
+                showAlert(
+                    'success',
+                    `Thanh toán VNPay thành công${maLichKham ? ` cho lịch #${maLichKham}` : ''}${maHoaDon ? ` (Hóa đơn #${maHoaDon})` : ''}.`
+                );
+            } else if (status === 'failed') {
+                showAlert(
+                    'error',
+                    `Thanh toán VNPay chưa thành công${message ? `: ${message}` : ''}${transactionNo ? ` (GD: ${transactionNo})` : ''}.`
+                );
+            } else {
+                showAlert('error', message || 'Không thể xác định kết quả thanh toán.');
+            }
+
+            const cleanUrl = new URL(window.location.href);
+            ['payment', 'status', 'rspCode', 'paymentCode', 'message', 'maLichKham', 'maHoaDon', 'vnp_TransactionNo']
+                .forEach((key) => cleanUrl.searchParams.delete(key));
+            history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
 
         async function checkStrictAuth() {
             try {
@@ -872,6 +911,7 @@
                         <td>${escapeHtml(apt.bacSi)}</td>
                         <td>${escapeHtml(apt.chuyenKhoa)}</td>
                         <td>${escapeHtml(apt.goiKham)}</td>
+                        <td>${renderPaymentStatusBadge(apt)}</td>
                         <td><span class="status-badge confirmed">${escapeHtml(apt.trangThai)}</span></td>
                         <td>
                             <div class="dropdown action-dropdown">
@@ -927,6 +967,7 @@
                         <td>${escapeHtml(apt.bacSi)}</td>
                         <td>${escapeHtml(apt.chuyenKhoa)}</td>
                         <td>${escapeHtml(apt.goiKham)}</td>
+                        <td>${renderPaymentStatusBadge(apt)}</td>
                         <td><span class="status-badge ${statusClass}">${escapeHtml(apt.trangThai)}</span></td>
                         <td>${escapeHtml(apt.ghiChuBenhNhan || '-')}</td>
                         <td>${escapeHtml(lyDoHuy)}</td>
@@ -937,6 +978,17 @@
             if (table) table.style.display = 'block';
             if (empty) empty.style.display = 'none';
             renderPagination('history');
+        }
+
+        function renderPaymentStatusBadge(apt) {
+            if (apt.daThanhToanPhiKham) {
+                const label = apt.nhanThanhToan || (apt.phuongThucThanhToan === 'VNPAY' ? 'Đã thanh toán (VNPAY)' : 'Đã thanh toán (Tiền mặt)');
+                return `<span class="payment-badge is-paid"><i class="fas fa-check-circle"></i>${escapeHtml(label)}</span>`;
+            }
+            if (apt.trangThai === 'Hủy') {
+                return '<span class="payment-badge is-unpaid"><i class="fas fa-minus-circle"></i>Chưa thanh toán</span>';
+            }
+            return '<span class="payment-badge is-counter"><i class="fas fa-hospital-user"></i>Thanh toán tại quầy</span>';
         }
 
         function showUpcomingEmptyState() {

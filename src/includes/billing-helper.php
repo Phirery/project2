@@ -34,7 +34,10 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
             hs.maHoSo,
             hs.chanDoan,
             hs.trangThai AS trangThaiHoSo,
-            hs.trangThaiQuyTrinh
+            hs.trangThaiQuyTrinh,
+            hdk.maHangDoi,
+            hdk.soThuTu,
+            hdk.trangThai AS trangThaiHangDoi
         FROM lichkham lk
         JOIN benhnhan bn ON lk.maBenhNhan = bn.maBenhNhan
         LEFT JOIN nguoidung nd ON bn.nguoiDungId = nd.id
@@ -44,6 +47,7 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
         LEFT JOIN calamviec ca ON lk.maCa = ca.maCa
         LEFT JOIN suatkham sk ON lk.maSuat = sk.maSuat
         LEFT JOIN hosobenhan hs ON hs.maLichKham = lk.maLichKham AND hs.isDeleted = 0
+        LEFT JOIN hangdoikham hdk ON hdk.maLichKham = lk.maLichKham
         WHERE lk.maLichKham = ?
         LIMIT 1
     ");
@@ -84,7 +88,7 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
     $invoices = $invStmt->get_result()->fetch_all(MYSQLI_ASSOC);
     $invStmt->close();
 
-    // 2. Load paid / pending hoadon_chitiet rows
+    // 2. Load hoadon_chitiet rows (including cancelled lines to filter out dead TongHop drafts)
     $hdctStmt = $conn->prepare("
         SELECT
             c.id,
@@ -104,7 +108,6 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
         FROM hoadon_chitiet c
         JOIN hoadon h ON c.maHoaDon = h.maHoaDon
         WHERE c.maLichKham = ?
-          AND c.trangThai IN ('Đã thanh toán', 'Chờ thanh toán')
         ORDER BY c.id ASC
     ");
     $hdctStmt->bind_param('i', $maLichKham);
@@ -114,10 +117,15 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
 
     $paidByItemKey = [];
     $invoiceIdsWithDetails = [];
+    $invoiceActiveDetailCounts = [];
     $detailsByInvoice = [];
     foreach ($hdctRows as $d) {
         $invId = (int)$d['maHoaDon'];
         $invoiceIdsWithDetails[$invId] = true;
+        if (!in_array($d['trangThai'], ['Đã thanh toán', 'Chờ thanh toán'], true)) {
+            continue;
+        }
+        $invoiceActiveDetailCounts[$invId] = ($invoiceActiveDetailCounts[$invId] ?? 0) + 1;
         $detailsByInvoice[$invId][] = [
             'nhomChiPhi' => $d['nhomChiPhi'],
             'itemKey' => $d['itemKey'],
@@ -140,13 +148,21 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
     // Legacy paid booking invoice compatibility (paid BEFORE Task 9 without hoadon_chitiet rows)
     $legacyPaidBookingInvoice = null;
     $unpaidBookingInvoice = null;
+    $visibleInvoices = [];
     foreach ($invoices as $inv) {
         $invId = (int)$inv['maHoaDon'];
+        $invType = $inv['loaiHoaDon'] ?: 'DatLich';
         $hasDetails = !empty($invoiceIdsWithDetails[$invId]);
+        $hasActiveDetails = !empty($invoiceActiveDetailCounts[$invId]);
+        $isDeadTongHop = ($inv['trangThai'] === 'Chưa thanh toán' && $invType === 'TongHop' && $hasDetails && !$hasActiveDetails);
+        if ($isDeadTongHop) {
+            continue;
+        }
+        $visibleInvoices[] = $inv;
         if ($inv['trangThai'] === 'Đã thanh toán' && !$hasDetails && $legacyPaidBookingInvoice === null) {
             $legacyPaidBookingInvoice = $inv;
         }
-        if ($inv['trangThai'] === 'Chưa thanh toán' && $inv['loaiHoaDon'] === 'DatLich' && !$hasDetails && $unpaidBookingInvoice === null) {
+        if ($inv['trangThai'] === 'Chưa thanh toán' && $invType === 'DatLich' && !$hasDetails && $unpaidBookingInvoice === null) {
             $unpaidBookingInvoice = $inv;
         }
     }
@@ -392,7 +408,40 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
             'thoiGianThanhToan' => $inv['thoiGianThanhToan'],
             'chiTiet' => $detailsByInvoice[$id] ?? [],
         ];
-    }, $invoices);
+    }, $visibleInvoices);
+
+    $todayDate = date('Y-m-d');
+    $isCheckedIn = !empty($lk['maHangDoi']);
+    $queueStatus = (string)($lk['trangThaiHangDoi'] ?? '');
+    if ($lk['trangThaiLichKham'] === 'Hoàn thành') {
+        $encounterStage = 'completed';
+        $encounterStageLabel = 'Đã hoàn thành';
+    } elseif ($lk['trangThaiLichKham'] === 'Hủy') {
+        $encounterStage = 'cancelled';
+        $encounterStageLabel = 'Đã hủy';
+    } elseif ($isCheckedIn) {
+        if ($queueStatus === 'Đang khám') {
+            $encounterStage = 'in_exam';
+            $encounterStageLabel = 'Đang khám';
+        } elseif ($queueStatus === 'Hoàn thành') {
+            $encounterStage = 'completed';
+            $encounterStageLabel = 'Đã hoàn thành';
+        } else {
+            $encounterStage = 'checked_in';
+            $encounterStageLabel = 'Đã check-in';
+        }
+    } elseif ((string)$lk['ngayKham'] > $todayDate) {
+        $encounterStage = 'upcoming';
+        $encounterStageLabel = 'Lịch sắp tới (chưa đến)';
+    } else {
+        $encounterStage = 'not_checked_in';
+        $encounterStageLabel = 'Đã đặt (chưa check-in)';
+    }
+
+    $consultPaid = ($consultPaidInfo !== null);
+    $consultPaymentMethod = $consultPaid
+        ? ($consultPaidInfo['phuongThuc'] ?: 'TienMat')
+        : ($unpaidBookingInvoice ? ($unpaidBookingInvoice['phuongThuc'] ?: 'TienMat') : 'TienMat');
 
     return [
         'maLichKham' => (int)$lk['maLichKham'],
@@ -400,6 +449,14 @@ function billing_build_encounter_summary(mysqli $conn, int $maLichKham): ?array
         'gioHen' => trim(($lk['gioBatDau'] ?? '') . ($lk['gioKetThuc'] ? ' - ' . $lk['gioKetThuc'] : '')),
         'tenCa' => $lk['tenCa'] ?? '',
         'trangThaiLichKham' => $lk['trangThaiLichKham'],
+        'nguon' => $lk['nguon'] ?? 'online',
+        'isCheckedIn' => $isCheckedIn,
+        'soThuTu' => $lk['soThuTu'] !== null ? (int)$lk['soThuTu'] : null,
+        'trangThaiHangDoi' => $queueStatus,
+        'encounterStage' => $encounterStage,
+        'encounterStageLabel' => $encounterStageLabel,
+        'consultPaid' => $consultPaid,
+        'consultPaymentMethod' => $consultPaymentMethod,
         'maHoSo' => $lk['maHoSo'] ?: '',
         'chanDoan' => $lk['chanDoan'] ?? '',
         'trangThaiHoSo' => $lk['trangThaiHoSo'] ?? '',

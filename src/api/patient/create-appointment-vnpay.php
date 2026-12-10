@@ -8,14 +8,47 @@ require_once '../../includes/vnpay.php';
 require_role('benhnhan');
 
 $data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) {
+    $data = [];
+}
 
-$maBenhNhan = $data['maBenhNhan'] ?? '';
+$requestedPatientId = trim((string)($data['maBenhNhan'] ?? ''));
 $maBacSi = $data['maBacSi'] ?? '';
 $ngayKham = $data['ngayKham'] ?? '';
 $maCa = isset($data['maCa']) ? (int)$data['maCa'] : 0;
 $maSuat = isset($data['maSuat']) ? (int)$data['maSuat'] : 0;
 $maGoi = isset($data['maGoi']) && $data['maGoi'] !== '' ? (int)$data['maGoi'] : 0;
 $ghiChu = trim($data['ghiChu'] ?? '');
+
+$patientAuthStmt = $conn->prepare("SELECT maBenhNhan FROM benhnhan WHERE nguoiDungId = ? LIMIT 1");
+if (!$patientAuthStmt) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không thể xác thực thông tin bệnh nhân'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+$sessionUserId = (int)$_SESSION['id'];
+$patientAuthStmt->bind_param('i', $sessionUserId);
+$patientAuthStmt->execute();
+$authPatientRow = $patientAuthStmt->get_result()->fetch_assoc();
+$patientAuthStmt->close();
+
+$maBenhNhan = trim((string)($authPatientRow['maBenhNhan'] ?? ''));
+if ($maBenhNhan === '') {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không tìm thấy thông tin bệnh nhân'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if ($requestedPatientId !== '' && $requestedPatientId !== $maBenhNhan) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Không có quyền đặt lịch cho bệnh nhân khác'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if (empty($maBenhNhan) || empty($maBacSi) || empty($ngayKham) || $maCa <= 0 || $maSuat <= 0 || $maGoi <= 0) {
     echo json_encode([
@@ -112,11 +145,12 @@ try {
     $appointmentStmt->close();
 
     $amount = (float)$packageRow['gia'];
+    $invoiceNote = 'Thanh toán online qua cổng VNPAY';
     $invoiceStmt = $conn->prepare("
-        INSERT INTO hoadon (maLichKham, soTien, trangThai)
-        VALUES (?, ?, 'Chưa thanh toán')
+        INSERT INTO hoadon (maLichKham, loaiHoaDon, soTien, trangThai, phuongThuc, ghiChu)
+        VALUES (?, 'DatLich', ?, 'Chưa thanh toán', 'VNPAY', ?)
     ");
-    $invoiceStmt->bind_param('id', $maLichKham, $amount);
+    $invoiceStmt->bind_param('ids', $maLichKham, $amount, $invoiceNote);
     if (!$invoiceStmt->execute()) {
         throw new Exception('Không thể tạo hóa đơn: ' . $invoiceStmt->error);
     }

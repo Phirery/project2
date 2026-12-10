@@ -160,6 +160,48 @@
             color: #475569;
         }
 
+        .stage-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .stage-pill.is-completed {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+
+        .stage-pill.is-active-exam {
+            background: #CFE2FF;
+            color: #084298;
+        }
+
+        .stage-pill.is-upcoming {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .stage-pill.is-cancelled {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .stage-pill.is-neutral {
+            background: #F1F5F9;
+            color: #475569;
+        }
+
+        .consult-pay-tag {
+            font-size: 0.72rem;
+            font-weight: 600;
+            margin-left: 2px;
+        }
+
         .group-mini-chip {
             display: inline-flex;
             align-items: center;
@@ -351,17 +393,17 @@
 
         <!-- Summary Chips -->
         <div class="summary-bar" id="billingSummaryBar">
-            <div class="summary-chip is-clickable is-active" data-tab-target="unpaid" tabindex="0" role="button">
+            <div class="summary-chip is-clickable" data-tab-target="unpaid" data-sub-status="unpaid_only" tabindex="0" role="button">
                 <i class="fas fa-file-invoice text-warning" aria-hidden="true"></i>
                 <span class="summary-label">Chờ thu:</span>
                 <span class="summary-value tabular-nums" id="statUnpaidCount">0</span>
             </div>
-            <div class="summary-chip is-clickable" data-tab-target="unpaid" tabindex="0" role="button">
+            <div class="summary-chip is-clickable" data-tab-target="unpaid" data-sub-status="partial" tabindex="0" role="button">
                 <i class="fas fa-adjust text-primary" aria-hidden="true"></i>
                 <span class="summary-label">Thanh toán một phần:</span>
                 <span class="summary-value tabular-nums" id="statPartialPayCount">0</span>
             </div>
-            <div class="summary-chip is-clickable" data-tab-target="paid" tabindex="0" role="button">
+            <div class="summary-chip is-clickable" data-tab-target="paid" data-sub-status="" tabindex="0" role="button">
                 <i class="fas fa-check-circle text-success" aria-hidden="true"></i>
                 <span class="summary-label">Đã thu đủ:</span>
                 <span class="summary-value tabular-nums" id="statPaidFullCount">0</span>

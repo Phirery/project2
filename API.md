@@ -67,11 +67,11 @@ _Total endpoints indexed: **183**._
 | `patient/ai-suggest-specialty.php` | `POST` | Public | `symptoms`, `mode` | `chuyenkhoa` | AI symptom triage & specialty suggestion (AnythingLLM) |
 | `patient/cancel-appointment.php` | `POST` | role: `benhnhan` | `maLichKham`, `lyDo` | `lichkham`, `suatkham`, `benhnhan` | Cancel appointment |
 | `patient/check-auth.php` | `GET` | role: `benhnhan` | — | `benhnhan`, `nguoidung` | Check patient session authentication status |
-| `patient/create-appointment-vnpay.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `lichkham`, `hoadon` | Create held appointment & VNPAY payment URL |
-| `patient/create-appointment.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `bacsi`, `nguoidung`, `lichkham`, `hoadon` | Create appointment |
+| `patient/create-appointment-vnpay.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `benhnhan`, `bacsi`, `nguoidung`, `lichkham` (+1) | Create held appointment & VNPAY payment URL |
+| `patient/create-appointment.php` | `POST` | role: `benhnhan` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+2) | `benhnhan`, `bacsi`, `nguoidung`, `lichkham` (+1) | Create appointment |
 | `patient/create-contact.php` | `POST` | Public | `hoTen`, `email`, `soDienThoai`, `chuDe`, `noiDung` | `lienhe` | Create contact |
 | `patient/get-all-specialties.php` | `GET` | Public | `maKhoa`, `search`, `page`, `limit` | `khoa`, `chuyenkhoa`, `bacsi`, `nguoidung` | Get all specialties |
-| `patient/get-appointments.php` | `GET` | role: `benhnhan` | `tab`, `search`, `status`, `sort`, `page` (+1) | `benhnhan`, `lichkham`, `goikham`, `donthuoc` (+4) | Get appointments |
+| `patient/get-appointments.php` | `GET` | role: `benhnhan` | `tab`, `search`, `status`, `sort`, `page` (+1) | `hoadon_chitiet`, `hoadon`, `benhnhan`, `lichkham` (+6) | Get appointments |
 | `patient/get-available-doctors.php` | `GET` | Public | `maChuyenKhoa`, `ngayKham` | `bacsi`, `nguoidung`, `chuyenkhoa` | Get available doctors |
 | `patient/get-available-shifts.php` | `GET` | Public | `maBacSi`, `ngayKham` | — | Get available shifts |
 | `patient/get-available-slots.php` | `GET` | Public | `maBacSi`, `ngayKham`, `maCa` | `bacsi`, `nguoidung` | Get available slots |
@@ -137,8 +137,8 @@ _Total endpoints indexed: **183**._
 | `staff/create-appointment.php` | `POST` | perm: `reception.checkin` | `maBenhNhan`, `maBacSi`, `ngayKham`, `maCa`, `maSuat` (+1) | `nhanvien`, `lichkham` | Create appointment |
 | `staff/create-patient.php` | `POST` | perm: `reception.checkin` | `tenBenhNhan`, `soDienThoai`, `email`, `ngaySinh`, `gioiTinh` (+4) | `nguoidung`, `benhnhan` | Create patient |
 | `staff/dispense-prescription.php` | `POST` | perm: `pharmacy.dispense` | `maDonThuoc`, `items`, `clientRequestId`, `huongDanSuDung`, `ghiChu` | — | Dispense prescription & atomically deduct stock |
-| `staff/get-billing-queue.php` | `GET` | perm: `billing.collect` | `tab`, `date`, `search` | `hoadon`, `lichkham`, `benhnhan`, `nguoidung` (+1) | Get billing queue |
-| `staff/get-dashboard-summary.php` | `GET` | perm: `staff.dashboard.view` | — | `lichkham`, `hangdoikham`, `sang_loc_dieu_duong`, `hangdoi_dichvu` (+3) | Get dashboard summary |
+| `staff/get-billing-queue.php` | `GET` | perm: `billing.collect` | `tab`, `subStatus`, `date`, `search` | `hoadon`, `lichkham`, `benhnhan`, `nguoidung` (+1) | Get billing queue |
+| `staff/get-dashboard-summary.php` | `GET` | perm: `staff.dashboard.view` | — | `lichkham`, `hangdoikham`, `sang_loc_dieu_duong`, `hangdoi_dichvu` (+4) | Get dashboard summary |
 | `staff/get-dispensing-queue.php` | `GET` | perm: `pharmacy.dispense` | `tab`, `date`, `search` | `donthuoc`, `thuoc`, `lichkham`, `benhnhan` (+8) | Get dispensing queue |
 | `staff/get-invoice-detail.php` | `GET` | perm: `billing.collect` | `maLichKham` | — | Get invoice detail |
 | `staff/get-my-permissions.php` | `GET` | role: `nhanvien` | — | — | Get current staff RBAC roles, permissions & modules |
@@ -147,11 +147,11 @@ _Total endpoints indexed: **183**._
 | `staff/get-paraclinical-result-history.php` | `GET` | perm: `cls.xet_nghiem.perform, cls.cdha.perform +1` | `maChiTietChiDinh` | `chi_dinh_chi_tiet`, `ket_qua_lich_su`, `nhanvien`, `bacsi` | Get paraclinical result history |
 | `staff/get-queue.php` | `GET` | perm: `reception.checkin` | `maBacSi` | `bacsi`, `nguoidung`, `hangdoikham`, `lichkham` (+2) | Get queue |
 | `staff/get-staff-info.php` | `GET` | role: `nhanvien` | — | — | Get staff info |
-| `staff/get-today-list.php` | `GET` | perm: `reception.checkin` | — | `lichkham`, `benhnhan`, `nguoidung`, `bacsi` (+2) | Get today list |
+| `staff/get-today-list.php` | `GET` | perm: `reception.checkin` | — | `hoadon`, `hoadon_chitiet`, `lichkham`, `benhnhan` (+4) | Get today list |
 | `staff/pay-invoice.php` | `POST` | perm: `billing.collect` | `maLichKham`, `itemKeys`, `phuongThuc`, `clientRequestId`, `ghiChu` | `hoadon`, `lichkham`, `hoadon_chitiet` | Collect consolidated payment (cash or VNPAY) |
 | `staff/save-nursing-screening.php` | `POST` | perm: `nursing.screen` | `maHangDoi`, `action`, `mach`, `huyetApTamThu`, `huyetApTamTruong` (+8) | `hangdoikham`, `lichkham`, `sang_loc_dieu_duong` | Save nurse vitals/screening & transfer to doctor |
 | `staff/save-paraclinical-result.php` | `POST` | perm: `cls.xet_nghiem.perform, cls.cdha.perform +1` | `maChiTietChiDinh`, `action`, `ketLuan`, `nhanXet`, `deNghi` (+2) | `chi_dinh_chi_tiet`, `chi_dinh_can_lam_sang`, `hosobenhan`, `ket_qua_can_lam_sang` (+1) | Save draft or submit CLS result for doctor review |
-| `staff/search-patient.php` | `GET` | perm: `reception.checkin` | `q` | `benhnhan`, `nguoidung`, `lichkham`, `bacsi` (+3) | Search patient |
+| `staff/search-patient.php` | `GET` | perm: `reception.checkin` | `q` | `benhnhan`, `nguoidung`, `hoadon`, `hoadon_chitiet` (+5) | Search patient |
 | `staff/update-paraclinical-queue-status.php` | `POST` | perm: `cls.xet_nghiem.perform, cls.cdha.perform +1` | `maHangDoiDichVu`, `action` | `hangdoi_dichvu`, `chi_dinh_chi_tiet` | Update CLS service queue status |
 
 ### Admin (`api/admin/`) (83)

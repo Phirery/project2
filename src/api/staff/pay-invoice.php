@@ -109,6 +109,10 @@ try {
         $conn->rollback();
         api_error('Lượt khám đã bị hủy, không thể thực hiện thu ngân.', 409);
     }
+    if ($lkRow['trangThai'] === 'Chờ') {
+        $conn->rollback();
+        api_error('Lịch khám đang giữ chỗ chờ thanh toán VNPAY online, chưa được xác nhận.', 409);
+    }
 
     $invLock = $conn->prepare("SELECT maHoaDon FROM hoadon WHERE maLichKham = ? FOR UPDATE");
     $invLock->bind_param('i', $maLichKham);
@@ -156,6 +160,7 @@ try {
 
     if ($phuongThuc === 'TienMat') {
         if ($reusableBookingInvId > 0) {
+            $cashNote = $ghiChu !== '' ? $ghiChu : 'Thu tiền mặt tại quầy';
             $upInv = $conn->prepare("
                 UPDATE hoadon
                 SET loaiHoaDon = 'TongHop',
@@ -169,7 +174,7 @@ try {
                     thoiGianThanhToan = NOW()
                 WHERE maHoaDon = ?
             ");
-            $upInv->bind_param('dsissi', $totalAmount, $maThuNgan, $nguoiThuUserId, $clientRequestId, $ghiChu, $reusableBookingInvId);
+            $upInv->bind_param('dsissi', $totalAmount, $maThuNgan, $nguoiThuUserId, $clientRequestId, $cashNote, $reusableBookingInvId);
             $upInv->execute();
             $upInv->close();
             $createdInvoiceId = $reusableBookingInvId;

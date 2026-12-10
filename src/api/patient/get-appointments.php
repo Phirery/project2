@@ -74,7 +74,7 @@ function splitPatientNoteAndCancelReason($rawNote)
     return [$patientNote, $cancelReason];
 }
 
-function mapAppointmentRow($row)
+function mapAppointmentRow($row, array $paymentInfo = [])
 {
     list($patientNote, $cancelReason) = splitPatientNoteAndCancelReason($row['ghiChu'] ?? '');
     $rescheduleState = buildAppointmentRescheduleState($row);
@@ -101,8 +101,95 @@ function mapAppointmentRow($row)
         'soLanDoiLich' => (int)($row['soLanDoiLich'] ?? 0),
         'thoiGianDoiLich' => $row['thoiGianDoiLich'] ?? null,
         'canReschedule' => $rescheduleState['canReschedule'],
-        'rescheduleReason' => $rescheduleState['reason']
+        'rescheduleReason' => $rescheduleState['reason'],
+        'daThanhToanPhiKham' => (bool)($paymentInfo['daThanhToanPhiKham'] ?? false),
+        'trangThaiThanhToan' => (string)($paymentInfo['trangThaiThanhToan'] ?? 'Chưa thanh toán'),
+        'phuongThucThanhToan' => (string)($paymentInfo['phuongThucThanhToan'] ?? 'TienMat'),
+        'nhanThanhToan' => (string)($paymentInfo['nhanThanhToan'] ?? 'Thanh toán tại quầy')
     ];
+}
+
+function fetchAppointmentPaymentMap(mysqli $conn, array $appointmentIds): array
+{
+    if (empty($appointmentIds)) {
+        return [];
+    }
+
+    $placeholders = implode(',', array_fill(0, count($appointmentIds), '?'));
+    $types = str_repeat('i', count($appointmentIds));
+    $sql = "
+        SELECT
+            hd.maHoaDon,
+            hd.maLichKham,
+            hd.loaiHoaDon,
+            hd.trangThai,
+            hd.phuongThuc,
+            EXISTS (SELECT 1 FROM hoadon_chitiet c WHERE c.maHoaDon = hd.maHoaDon) AS hasDetails,
+            EXISTS (
+                SELECT 1
+                FROM hoadon_chitiet c2
+                WHERE c2.maHoaDon = hd.maHoaDon
+                  AND c2.itemKey = CONCAT('kham:', hd.maLichKham)
+                  AND c2.trangThai = 'Đã thanh toán'
+            ) AS hasPaidConsultDetail
+        FROM hoadon hd
+        WHERE hd.maLichKham IN ($placeholders)
+        ORDER BY hd.maHoaDon ASC
+    ";
+
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        return [];
+    }
+
+    $stmt->bind_param($types, ...$appointmentIds);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $byLk = [];
+    while ($inv = $res->fetch_assoc()) {
+        $lkId = (int)$inv['maLichKham'];
+        $byLk[$lkId][] = $inv;
+    }
+    $stmt->close();
+
+    $map = [];
+    foreach ($appointmentIds as $lkId) {
+        $lkId = (int)$lkId;
+        $invoices = $byLk[$lkId] ?? [];
+        $paid = false;
+        $method = '';
+        $fallbackMethod = '';
+
+        foreach ($invoices as $inv) {
+            $hasDetails = !empty($inv['hasDetails']);
+            $isPaidConsult = ($inv['trangThai'] === 'Đã thanh toán') && (!$hasDetails || !empty($inv['hasPaidConsultDetail']));
+            if ($isPaidConsult) {
+                $paid = true;
+                $method = (string)($inv['phuongThuc'] ?: 'TienMat');
+                break;
+            }
+            if ($fallbackMethod === '' && ($inv['loaiHoaDon'] ?: 'DatLich') === 'DatLich' && !empty($inv['phuongThuc'])) {
+                $fallbackMethod = (string)$inv['phuongThuc'];
+            }
+        }
+
+        if ($method === '') {
+            $method = $fallbackMethod !== '' ? $fallbackMethod : 'TienMat';
+        }
+
+        $label = $paid
+            ? ($method === 'VNPAY' ? 'Đã thanh toán (VNPAY)' : 'Đã thanh toán (Tiền mặt)')
+            : 'Thanh toán tại quầy';
+
+        $map[$lkId] = [
+            'daThanhToanPhiKham' => $paid,
+            'trangThaiThanhToan' => $paid ? 'Đã thanh toán' : 'Chưa thanh toán',
+            'phuongThucThanhToan' => $method,
+            'nhanThanhToan' => $label,
+        ];
+    }
+
+    return $map;
 }
 
 function buildAppointmentRescheduleState(array $row): array
@@ -407,9 +494,11 @@ function fetchAppointmentsByTab($conn, $maBenhNhan, $tab, $page, $limit, $search
     $detailStmt->execute();
     $detailResult = $detailStmt->get_result();
 
+    $paymentMap = fetchAppointmentPaymentMap($conn, $appointmentIds);
     $appointments = [];
     while ($row = $detailResult->fetch_assoc()) {
-        $appointments[] = mapAppointmentRow($row);
+        $lkId = (int)$row['maLichKham'];
+        $appointments[] = mapAppointmentRow($row, $paymentMap[$lkId] ?? []);
     }
     $detailStmt->close();
 

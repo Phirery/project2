@@ -269,7 +269,10 @@
             pending.forEach(a => {
                 html += `
                     <div class="appt-card">
-                        <div><strong>BS. ${escapeHtml(a.tenBacSi)}</strong> — ${escapeHtml(a.tenCa)} (${a.gioBatDau} - ${a.gioKetThuc})</div>
+                        <div>
+                            <strong>BS. ${escapeHtml(a.tenBacSi)}</strong> — ${escapeHtml(a.tenCa)} (${a.gioBatDau} - ${a.gioKetThuc})
+                            <span class="ms-2">${renderPaymentBadge(a)}</span>
+                        </div>
                         <button class="btn btn-primary-ci btn-sm" onclick="window.__checkInAppointment(${a.maLichKham}, this, '${escapeHtml(a.tenBacSi)}')">
                             <i class="fas fa-door-open me-1"></i> Check-in ngay
                         </button>
@@ -286,6 +289,7 @@
                         <div>
                             <strong>BS. ${escapeHtml(a.tenBacSi)}</strong> — STT <strong>${a.soThuTu}</strong>
                             <span class="badge ${badgeClassFor(a.trangThaiHangDoi)} ms-2">${a.trangThaiHangDoi}</span>
+                            <span class="ms-2">${renderPaymentBadge(a)}</span>
                         </div>
                     </div>
                 `;
@@ -594,6 +598,7 @@
                 <td>${escapeHtml(r.tenBacSi)}</td>
                 <td>${r.gioBatDau} - ${r.gioKetThuc}</td>
                 <td>${r.nguon === 'truc_tiep' ? 'Trực tiếp' : 'Online'}</td>
+                <td>${renderPaymentBadge(r)}</td>
                 <td class="text-center">
                     <button class="btn btn-primary-ci btn-sm" onclick="window.__checkInAppointment(${r.maLichKham}, this, '${escapeHtml(r.tenBacSi)}')">
                         <i class="fas fa-door-open"></i>
@@ -774,6 +779,14 @@
         if (trangThai === 'Đang khám') return 'badge-inprogress';
         if (trangThai === 'Hoàn thành') return 'badge-done';
         return 'badge-waiting';
+    }
+
+    function renderPaymentBadge(appt) {
+        if (appt && appt.daThanhToanPhiKham) {
+            const label = appt.phuongThucPhiKham === 'VNPAY' ? 'Đã thu VNPAY' : 'Đã thu tiền mặt';
+            return `<span class="badge" style="background:#D1FAE5;color:#065F46;">${label}</span>`;
+        }
+        return '<span class="badge" style="background:#FFF3CD;color:#856404;">Chưa thu phí khám</span>';
     }
 
     // =========================================================
